@@ -62,6 +62,7 @@ section[hidden]{display:none}
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
 .chip.good{background:var(--good-bg);color:var(--good);border-color:var(--good)}
 .chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.khan{margin:8px 0}.khan .kl{font-weight:700;margin-top:6px}.khan .ku a{font-weight:600}.khan ol{margin:4px 0 8px 22px;padding:0}.khan li{margin:2px 0}
 .heads{margin:8px 0;padding:8px 12px;border-left:4px solid var(--pencil);background:var(--warn-bg);border-radius:0 8px 8px 0;font-size:15px}
 .wk summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}
 .wk summary::-webkit-details-marker{display:none}
@@ -91,6 +92,23 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .why{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .rules li{margin:4px 0}
 @media (max-width:560px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}form.log{grid-template-columns:1fr}.chk{grid-template-columns:1fr}}
+.ws-row{display:grid;grid-template-columns:34px 1fr minmax(120px,200px);gap:8px 12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.ws-n{font:800 18px var(--display);color:var(--muted)}
+.ws-q{font-size:18px;font-variant-numeric:tabular-nums}
+.ws-in{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:18px;width:100%}
+.ws-row.ok .ws-in{border-color:var(--good);background:var(--good-bg)}
+.ws-row.bad .ws-in{border-color:var(--bad);background:var(--bad-bg)}
+.ws-fb{grid-column:2/-1;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ws-fb select{border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--bg)}
+.ws-fb .mini{border:1px solid var(--ink);background:var(--card);border-radius:8px;padding:3px 10px;cursor:pointer;font-size:13px}
+.ws-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.timer{font:800 22px var(--display);font-variant-numeric:tabular-nums}
+.wsline{font-size:14px;color:var(--muted);margin:6px 0}
+.wsbtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+@media print{body{background:#fff!important;color:#000}header,.hero,nav,.no-print,#copied,section:not(#tab-worksheet){display:none!important}#tab-worksheet{display:block!important}.card{border:0!important;box-shadow:none!important}.ws-in{border:0;border-bottom:1px solid #000;border-radius:0;background:#fff}.ws-fb{display:none}}
+@media (max-width:560px){.ws-row{grid-template-columns:28px 1fr}.ws-row .ws-in{grid-column:2}}
+.ws-top .spacer{flex:1}
+a.btn{text-decoration:none;display:inline-block}
 </style>
 
 <header>
@@ -142,6 +160,7 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
   <div class="card" id="mpat"></div>
   <div class="card tbl" id="mtable"></div>
 </section>
+<section id="tab-worksheet" hidden></section>
 <section id="tab-rules" hidden>
   <div class="card">
     <h2>How it works</h2>
@@ -158,7 +177,17 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 </div>
 
 <script>
-const WEEKS=[{"n": 1, "dates": "Jan 3 to 9", "focus": "Long division and multiplication.", "khan": "6th grade: Arithmetic operations.", "heads": "Monday Jan 4 is a no-school day, so do a longer 40-minute Khan session. Saturday Jan 9 is Math Counts in the morning, so do your timed practice after it or on the other weekend day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on long division and multiplication, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 2, "dates": "Jan 10 to 16", "focus": "Decimals.", "khan": "Pre-algebra: Decimals.", "heads": "Thursday Jan 14 is your Science Olympiad test at 7 pm. Keep Thursday Khan to 15 minutes and finish by 5:15.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing decimals, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 3, "dates": "Jan 17 to 23", "focus": "Fractions.", "khan": "Pre-algebra: Fractions.", "heads": "Monday Jan 18 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 4, "dates": "Jan 24 to 30", "focus": "Fractions and decimals together, plus order of operations.", "khan": "6th grade: Properties of numbers, and 6th grade: Arithmetic operations.", "heads": "If you signed up for the AMC 8 contest on Tuesday Jan 26 at 3:40 pm, move your Tuesday paper practice to Monday or Sunday. Thursday Jan 28 is the last soccer clinic.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed problems with parentheses and exponents, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 5, "dates": "Jan 31 to Feb 6", "focus": "Ratios and rates.", "khan": "6th grade: Ratios, rates, & percentages.", "heads": "From Feb 2, Tuesday and Thursday evenings are free, so you can work up to 25 minutes.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on unit rates and equal ratios in word problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 6, "dates": "Feb 7 to 13", "focus": "Percents and unit conversion.", "khan": "6th grade: Ratios, rates, & percentages (then take the unit test).", "heads": "Friday Feb 12 is no school. Check 1 is on Saturday Feb 13. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Parts A and B of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 7, "dates": "Feb 14 to 20", "focus": "Adding and subtracting negative numbers.", "khan": "7th grade: Negative numbers: addition and subtraction.", "heads": "Monday Feb 15 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding and subtracting negative numbers and fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 8, "dates": "Feb 21 to 27", "focus": "Multiplying and dividing negative numbers.", "khan": "7th grade: Negative numbers: multiplication and division.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed negative-number problems, checking every sign, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 9, "dates": "Feb 28 to Mar 6", "focus": "Variables and expressions.", "khan": "6th grade: Variables & expressions, and Algebra 1: Algebra foundations.", "heads": "Saturday Mar 6 is the BCS Benefit in the evening. Do your timed practice in the morning.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on simplifying and evaluating expressions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 10, "dates": "Mar 7 to 13", "focus": "Equations and word problems.", "khan": "6th grade: Equations & inequalities introduction, and 7th grade: Expressions, equations, & inequalities.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on coin, age and rate word problems (add some RSM homework problems), 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 11, "dates": "Mar 14 to 20", "focus": "Multi-step equations.", "khan": "Algebra 1: Solving equations & inequalities.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on multi-step equations, checking every answer, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 12, "dates": "Mar 21 to 27", "focus": "Graphs, slope and y = mx + b.", "khan": "Algebra 1: Linear equations & graphs.", "heads": "Check 2 is on Saturday Mar 27. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Part C of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 13, "dates": "Mar 28 to Apr 3", "focus": "Mixed practice against the clock.", "khan": "6th grade: course challenge (only for units not yet Mastered).", "heads": "Thursday Apr 1 is the Noetic math competition at 3:40 pm. Count it as practice, and skip Thursday Khan if you are tired.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: a mixed practice set of 10 problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}, {"n": 14, "dates": "Apr 4 to 10", "focus": "Full practice test.", "khan": "Algebra 1: Algebra foundations, and Algebra 1: Solving equations & inequalities (only skills not yet Mastered).", "heads": "Spring Break is Apr 5 to 9. Take the practice test early in the week and do 20 minutes of review each day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: take the 45-minute practice test, then redo every problem I missed", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}, {"n": 15, "dates": "Apr 11 to test day", "focus": "Light review.", "khan": "Any skill that dropped below Mastered.", "heads": "No new topics this week. Get a good night of sleep before the test.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: read my Mistake Log and do a short set, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}];
+const KURL={"Arithmetic": "https://www.khanacademy.org/math/arithmetic", "Pre-algebra": "https://www.khanacademy.org/math/pre-algebra"};
+function khanBlock(groups,label){
+  const box=el("div",{class:"khan"});
+  if(label)box.append(el("div",{class:"kl"},label));
+  groups.forEach(g=>{
+    box.append(el("div",{class:"ku"},el("a",{href:KURL[g.c],target:"_blank",rel:"noopener"},"Khan Academy › "+g.c+" › "+g.u)));
+    if(g.s.length&&!(g.s.length===1&&g.s[0]==="Course challenge")){const ol=el("ol");g.s.forEach(s=>ol.append(el("li",null,s)));box.append(ol)}
+  });
+  return box;
+}
+const WEEKS=[{"n": 1, "dates": "Jan 3 to 9", "focus": "Long division and multiplication.", "khan": "Arithmetic, Unit 14: Multiply and divide multi-digit numbers.", "heads": "Monday Jan 4 is a no-school day, so do a longer 40-minute Khan session. Saturday Jan 9 is Math Counts in the morning, so do your timed practice after it or on the other weekend day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on long division and multiplication, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Arithmetic", "u": "Unit 14: Multiply and divide multi-digit numbers", "s": ["Multiply by taking out factors of 10", "Multi-digit multiplication", "Multiply and divide multi-digit numbers: Quiz 1"]}], "thu": [{"c": "Arithmetic", "u": "Unit 14: Multiply and divide multi-digit numbers", "s": ["Divide by taking out factors of 10", "Basic multi-digit division", "Division by 2-digits", "Multiply and divide multi-digit numbers: Quiz 2", "Multiply and divide multi-digit numbers: Unit test"]}]}}, {"n": 2, "dates": "Jan 10 to 16", "focus": "Decimals.", "khan": "Arithmetic, Unit 16: Multiply and divide decimals.", "heads": "Thursday Jan 14 is your Science Olympiad test at 7 pm. Keep Thursday Khan to 15 minutes and finish by 5:15.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing decimals, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Arithmetic", "u": "Unit 16: Multiply and divide decimals", "s": ["Multiply whole numbers and decimals", "Understand multiplying decimals", "Multiply decimals (1&2-digit factors)", "Multiply decimals (up to 4-digit factors)", "Multiply and divide decimals: Quiz 2"]}], "thu": [{"c": "Arithmetic", "u": "Unit 16: Multiply and divide decimals", "s": ["Divide whole numbers to get a decimal (1-digit divisors)", "Divide decimals by whole numbers", "Divide whole numbers by decimals", "Multiply and divide decimals: Quiz 3", "Multiply and divide decimals: Unit test"]}]}}, {"n": 3, "dates": "Jan 17 to 23", "focus": "Fractions.", "khan": "Arithmetic, Units 13, 10 and 15: fractions (add and subtract, multiply, divide).", "heads": "Monday Jan 18 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Arithmetic", "u": "Unit 13: Add and subtract fractions (different denominators)", "s": ["Add fractions with unlike denominators", "Subtracting fractions with unlike denominators", "Add and subtract fractions", "Add and subtract mixed numbers with unlike denominators (regrouping)", "Add and subtract fractions (different denominators): Quiz 3"]}], "thu": [{"c": "Arithmetic", "u": "Unit 10: Multiply fractions", "s": ["Multiplying fractions", "Multiply mixed numbers", "Multiply fractions word problems"]}, {"c": "Arithmetic", "u": "Unit 15: Divide fractions", "s": ["Dividing fractions", "Divide mixed numbers", "Divide fractions: Quiz 2"]}]}}, {"n": 4, "dates": "Jan 24 to 30", "focus": "Fractions and decimals together, plus order of operations.", "khan": "Pre-algebra, Unit 5: Exponents intro and order of operations.", "heads": "If you signed up for the AMC 8 contest on Tuesday Jan 26 at 3:40 pm, move your Tuesday paper practice to Monday or Sunday. Thursday Jan 28 is the last soccer clinic.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed problems with parentheses and exponents, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 5: Exponents intro and order of operations", "s": ["Meaning of exponents", "Powers of whole numbers", "Powers of fractions & decimals", "Exponents intro and order of operations: Quiz 1"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 5: Exponents intro and order of operations", "s": ["Order of operations (no exponents)", "Order of operations", "Order of operations with fractions and exponents", "Exponents intro and order of operations: Quiz 2", "Exponents intro and order of operations: Unit test"]}]}}, {"n": 5, "dates": "Jan 31 to Feb 6", "focus": "Ratios and rates.", "khan": "Pre-algebra, Unit 3: Ratios and rates.", "heads": "From Feb 2, Tuesday and Thursday evenings are free, so you can work up to 25 minutes.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on unit rates and equal ratios in word problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 3: Ratios and rates", "s": ["Basic ratios", "Ratios with tape diagrams", "Ratio tables", "Equivalent ratios", "Ratios and rates: Quiz 2"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 3: Ratios and rates", "s": ["Equivalent ratio word problems", "Ratios and units of measurement", "Part-part-whole ratios", "Unit rates", "Rate problems", "Comparing rates", "Ratios and rates: Quiz 4"]}]}}, {"n": 6, "dates": "Feb 7 to 13", "focus": "Percents and unit conversion.", "khan": "Pre-algebra, Unit 4: Percentages, plus the Unit 3 unit test.", "heads": "Friday Feb 12 is no school. Check 1 is on Saturday Feb 13. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Parts A and B of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 4: Percentages", "s": ["Intro to percents", "Benchmark percents", "Equivalent representations of percent problems", "Finding percents", "Percentages: Quiz 2"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 4: Percentages", "s": ["Percent word problems", "Percentages: Quiz 3", "Percentages: Unit test"]}, {"c": "Pre-algebra", "u": "Unit 3: Ratios and rates", "s": ["Ratios and rates: Unit test"]}]}}, {"n": 7, "dates": "Feb 14 to 20", "focus": "Adding and subtracting negative numbers.", "khan": "Arithmetic, Unit 18: Add and subtract negative numbers.", "heads": "Monday Feb 15 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding and subtracting negative numbers and fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Arithmetic", "u": "Unit 18: Add and subtract negative numbers", "s": ["Negative numbers on the number line", "Negative symbol as opposite", "Finding absolute values", "Add and subtract negative numbers: Quiz 1", "Zero pairs", "Signs of sums", "Adding negative numbers"]}], "thu": [{"c": "Arithmetic", "u": "Unit 18: Add and subtract negative numbers", "s": ["Understand subtraction as adding the opposite", "Subtracting negative numbers", "Add and subtract negative numbers: Quiz 2", "Addition & subtraction: find the missing value", "Adding & subtracting negative fractions", "Add and subtract negative numbers: Quiz 3", "Add and subtract negative numbers: Unit test"]}]}}, {"n": 8, "dates": "Feb 21 to 27", "focus": "Multiplying and dividing negative numbers.", "khan": "Arithmetic, Unit 19: Multiply and divide negative numbers.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed negative-number problems, checking every sign, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Arithmetic", "u": "Unit 19: Multiply and divide negative numbers", "s": ["Multiplying negative numbers", "Dividing negative numbers", "Multiplying & dividing negative numbers word problems", "Multiply and divide negative numbers: Quiz 1"]}], "thu": [{"c": "Arithmetic", "u": "Unit 19: Multiply and divide negative numbers", "s": ["Negative signs in fractions", "Multiplying positive and negative fractions", "Dividing positive and negative fractions", "Multiply and divide negative numbers: Quiz 2", "Multiply and divide negative numbers: Unit test"]}]}}, {"n": 9, "dates": "Feb 28 to Mar 6", "focus": "Variables and expressions.", "khan": "Pre-algebra, Unit 6: Variables & expressions.", "heads": "Saturday Mar 6 is the BCS Benefit in the evening. Do your timed practice in the morning.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on simplifying and evaluating expressions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 6: Variables & expressions", "s": ["Parts of algebraic expressions", "Evaluating expressions with one variable", "Variable expressions with exponents", "Evaluating expressions with multiple variables", "Variables & expressions: Quiz 1"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 6: Variables & expressions", "s": ["Writing expressions with variables", "Write basic expressions word problems", "Distributive property with variables", "Combining like terms", "Equivalent expressions", "Variables & expressions: Quiz 4", "Variables & expressions: Unit test"]}]}}, {"n": 10, "dates": "Mar 7 to 13", "focus": "Equations and word problems.", "khan": "Pre-algebra, Unit 7 (one-step equations) and Unit 10 (two-step equations & inequalities).", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on coin, age and rate word problems (add some RSM homework problems), 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 7: Equations & inequalities introduction", "s": ["Testing solutions to equations", "One-step addition & subtraction equations", "One-step multiplication & division equations", "Equations & inequalities introduction: Quiz 2", "Translate one-step equations and solve", "Model with one-step equations and solve", "Equations & inequalities introduction: Quiz 3"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 10: One-step and two-step equations & inequalities", "s": ["Two-step equations", "Two-step equations with decimals and fractions", "Find the mistake: two-step equations", "Two-step equations word problems", "One-step and two-step equations & inequalities: Quiz 3", "One-step inequalities", "Two-step inequalities", "One-step and two-step equations & inequalities: Quiz 4"]}]}}, {"n": 11, "dates": "Mar 14 to 20", "focus": "Multi-step equations.", "khan": "Pre-algebra, Unit 12: Multi-step equations.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on multi-step equations, checking every answer, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 10: One-step and two-step equations & inequalities", "s": ["Combining like terms with negative coefficients"]}, {"c": "Pre-algebra", "u": "Unit 12: Multi-step equations", "s": ["Equations with variables on both sides", "Equations with variables on both sides: decimals & fractions"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 12: Multi-step equations", "s": ["Equations with parentheses", "Equations with parentheses: decimals & fractions", "Multi-step equations: Quiz 1", "Number of solutions to equations", "Sums of consecutive integers", "Multi-step equations: Quiz 2", "Multi-step equations: Unit test"]}]}}, {"n": 12, "dates": "Mar 21 to 27", "focus": "Graphs, slope and y = mx + b.", "khan": "Pre-algebra, Unit 13: Two-variable equations (slope and y = mx + b).", "heads": "Check 2 is on Saturday Mar 27. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Part C of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit 13: Two-variable equations", "s": ["Graphing proportional relationships", "Solutions to 2-variable equations", "Complete solutions to 2-variable equations", "Two-variable equations: Quiz 1", "Intercepts from a graph", "Intercepts from an equation", "Slope from graph"]}], "thu": [{"c": "Pre-algebra", "u": "Unit 13: Two-variable equations", "s": ["Slope from two points", "Slope from equation", "Two-variable equations: Quiz 2", "Slope-intercept intro", "Graph from slope-intercept form", "Slope-intercept equation from graph", "Slope-intercept from two points", "Two-variable equations: Quiz 3", "Two-variable equations: Unit test"]}]}}, {"n": 13, "dates": "Mar 28 to Apr 3", "focus": "Mixed practice against the clock.", "khan": "Pre-algebra unit tests: redo any that are not Mastered.", "heads": "Thursday Apr 1 is the Noetic math competition at 3:40 pm. Count it as practice, and skip Thursday Khan if you are tired.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: a mixed practice set of 10 problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3, "k": {"mon": [{"c": "Pre-algebra", "u": "Unit tests (redo any that are not Mastered)", "s": ["Ratios and rates: Unit test", "Percentages: Unit test", "Exponents intro and order of operations: Unit test", "Variables & expressions: Unit test"]}], "thu": [{"c": "Pre-algebra", "u": "Unit tests (redo any that are not Mastered)", "s": ["Equations & inequalities introduction: Unit test", "One-step and two-step equations & inequalities: Unit test", "Multi-step equations: Unit test", "Two-variable equations: Unit test"]}]}}, {"n": 14, "dates": "Apr 4 to 10", "focus": "Full practice test.", "khan": "Pre-algebra unit tests on equations and word problems.", "heads": "Spring Break is Apr 5 to 9. Take the practice test early in the week and do 20 minutes of review each day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: take the 45-minute practice test, then redo every problem I missed", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3, "k": {"mon": [{"c": "Pre-algebra", "u": "Review the unit tests you missed most", "s": ["Multi-step equations: Unit test", "One-step and two-step equations & inequalities: Unit test"]}], "thu": [{"c": "Pre-algebra", "u": "Review the unit tests you missed most", "s": ["Two-variable equations: Unit test", "Percent & rational number word problems: Unit test"]}]}}, {"n": 15, "dates": "Apr 11 to test day", "focus": "Light review.", "khan": "Pre-algebra and Arithmetic course challenges (only skills that dropped).", "heads": "No new topics this week. Get a good night of sleep before the test.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: read my Mistake Log and do a short set, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3, "k": {"mon": [{"c": "Pre-algebra", "u": "Course challenge (only skills that dropped below Mastered)", "s": ["Course challenge"]}], "thu": [{"c": "Arithmetic", "u": "Course challenge (only skills that dropped below Mastered)", "s": ["Course challenge"]}]}}];
 const CHECKS=[
  {id:"c0",name:"Math Power Check",when:"Dec 29 or Dec 31",desc:"13 problems, about 35 minutes. Just see where I am.",total:13,goal:null},
  {id:"c1",name:"Check 1",when:"Saturday Feb 13",desc:"Retake Parts A and B, then the Khan ratios unit test.",total:8,goal:7,goalText:"7 of 8 on paper and 80% or more on Khan"},
@@ -178,7 +207,7 @@ let db=null;const queues={};
 function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");weeksState=s.weeks||{};checksState=s.checks||{};mistakes=s.mistakes||[]}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({weeks:weeksState,checks:checksState,mistakes}))}catch(e){}}
 function queue(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{if(e&&e.code==="invalid_argument"||e&&e.code==="not_granted"){setSave("warn","View only: ask a parent for edit access")}else{setSave("warn","Could not save. Try again.")}});return queues[path]}
-function writeWeek(id){const d=weeksState[id]||{d:[0,0,0,0],n:""};if(mode==="db")queue("weeks/"+id,()=>db.doc("weeks/"+id).set({d:d.d,n:d.n||""}));else saveLocal()}
+function writeWeek(id){const d=weeksState[id]||{d:[0,0,0,0],n:""};if(mode==="db")queue("weeks/"+id,()=>db.doc("weeks/"+id).set({d:d.d,n:d.n||"",s:d.s||{}}));else saveLocal()}
 function writeCheck(id){if(mode==="db")queue("checks/"+id,()=>db.doc("checks/"+id).set(checksState[id]||{}));else saveLocal()}
 function addMistake(m){if(mode==="db")queue("mistakes/"+m.id,()=>db.doc("mistakes/"+m.id).set({date:m.date,prob:m.prob,mine:m.mine,right:m.right,why:m.why,ts:m.ts}));else{mistakes.push(m);saveLocal();paint()}}
 function delMistake(id){if(mode==="db")queue("mistakes/"+id,()=>db.doc("mistakes/"+id).delete());else{mistakes=mistakes.filter(x=>x.id!==id);saveLocal();paint()}}
@@ -216,10 +245,10 @@ function buildWeeks(){
     const sum=el("summary",null,el("h3",null,"Week "+w.n),el("span",{class:"when"},w.dates),el("span",{class:"spacer"}),el("span",{class:"chip",id:"wchip"+w.n},"0 of 4"));
     const body=el("div",null,
       el("div",null,el("b",null,"This week: "),w.focus),
-      el("div",null,el("b",null,"Khan Academy: "),w.khan));
+      el("div",null,el("b",null,"Khan Academy: "),w.khan),khanBlock(w.k.mon,"Monday"),khanBlock(w.k.thu,"Thursday"));
     if(w.heads)body.append(el("div",{class:"heads"},el("b",null,"Heads up: "),w.heads));
     const ticks=w.items.map((t,i)=>{const cb=el("input",{type:"checkbox",id:`t${w.n}-${i}`,"aria-label":t});cb.addEventListener("change",()=>toggle(w.n,i,cb.checked));return el("label",{class:"tick",id:`tl${w.n}-${i}`},cb,el("span",null,t))});
-    body.append(...ticks);
+    body.append(...ticks);body.append(wsRow(w));
     const note=el("textarea",{class:"note",id:"note"+w.n,rows:"2",placeholder:"My notes for this week",maxlength:"600","aria-label":"Notes for week "+w.n});
     note.addEventListener("change",()=>setNote(w.n,note.value));
     body.append(note);
@@ -247,7 +276,7 @@ function paintToday(){
   const card=el("div",{class:"card today"});
   if(wi<0){
     card.append(el("div",{class:"kicker"},"Getting ready"),el("h2",null,"The plan starts Sunday Jan 3"),el("p",null,"Until then, take the Math Power Check on Dec 29 or Dec 31. Write the score in Big checks, and log every miss in the Mistake log."));
-    card.append(el("div",{class:"big"},el("button",{class:"btn",onclick:()=>go("checks")},"Go to Big checks")));
+    card.append(el("div",{class:"big"},el("button",{class:"btn",onclick:()=>go("checks")},"Go to Big checks"),el("button",{class:"btn ghost",onclick:()=>openSheet(1,"tue")},"Try the Week 1 worksheet")));
   }else if(wi>14){
     card.append(el("div",{class:"kicker"},"Plan complete"),el("h2",null,"You finished the 15 weeks"),el("p",null,"Review the Mistake log and get a good night of sleep before the test."));
   }else{
@@ -257,10 +286,10 @@ function paintToday(){
       card.append(el("p",null,"Nothing extra today. Soccer, RSM and Science Olympiad are enough."),el("p",{class:"sub"},"Khan Academy this week: "+w.khan));
     }else{
       const done=!!wState(w.n).d[idx];
-      card.append(el("p",null,w.items[idx]),el("p",{class:"sub"},"Khan Academy: "+w.khan));
+      card.append(el("p",null,w.items[idx]));if(idx===0||idx===2)card.append(khanBlock(w.k[idx===0?"mon":"thu"],"Do these skills in this order"));else card.append(el("p",{class:"sub"},"Khan Academy this week: "+w.khan));
       if(w.heads)card.append(el("div",{class:"heads"},el("b",null,"Heads up: "),w.heads));
-      const b=el("button",{class:done?"btn ghost":"btn",onclick:()=>toggle(w.n,idx,!done)},done?"Done. Undo?":"Mark this session done");
-      card.append(el("div",{class:"big"},b,el("span",{class:"chip "+(doneCount(w.n)===4?"good":"")},doneCount(w.n)+" of 4 this week")));
+      const b=el("button",{class:"btn ghost",onclick:()=>toggle(w.n,idx,!done)},done?"Done. Undo?":"Mark this session done");
+      const act=idx===1?el("button",{class:"btn",onclick:()=>openSheet(w.n,"tue")},w.n===14?"Open my practice test":"Open my worksheet"):idx===3?el("button",{class:"btn",onclick:()=>openSheet(w.n,"wknd")},"Open my timed set"):el("a",{class:"btn",href:"https://www.khanacademy.org/math",target:"_blank",rel:"noopener"},"Open Khan Academy");card.append(el("div",{class:"big"},act,b,el("span",{class:"chip "+(doneCount(w.n)===4?"good":"")},doneCount(w.n)+" of 4 this week")));
     }
   }
   host.append(card);
@@ -280,7 +309,7 @@ function paint(){
     const bar=$("bar"+w.n);[...bar.children].forEach((c,i)=>c.className=s.d[i]?"on":"");bar.classList.toggle("now",wi===w.n-1);
     const we=weekEls[w.n];we.d.classList.toggle("done",n===4);we.d.classList.toggle("now",wi===w.n-1);
     if(wi===w.n-1&&!we.opened){we.d.open=true;we.opened=true}
-    const chip=$("wchip"+w.n);chip.textContent=n===4?"Done":n+" of 4";chip.className="chip "+(n===4?"good":"");
+    const ln=$("wsl"+w.n);if(ln)ln.textContent=wsLine(s);const chip=$("wchip"+w.n);chip.textContent=n===4?"Done":n+" of 4";chip.className="chip "+(n===4?"good":"");
     s.d.forEach((v,i)=>{const cb=$(`t${w.n}-${i}`);if(cb.checked!==!!v)cb.checked=!!v;$(`tl${w.n}-${i}`).classList.toggle("off",!!v)});
     if(document.activeElement!==we.note&&we.note.value!==(s.n||""))we.note.value=s.n||"";
   });
@@ -321,15 +350,180 @@ function paintMistakes(){
 let confirmDel=null;
 
 /* ---------- tabs ---------- */
-const TABS=["today","weeks","checks","mistakes","rules"];
+const TABS=["today","weeks","checks","mistakes","worksheet","rules"];
 function go(t){location.hash=t}
 function showTab(){
   let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
-  TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});
+  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(15,Math.max(1,currentWeek()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
 addEventListener("hashchange",showTab);
+
+/* ---------- worksheets: generated, checked, saved ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let R=rng(1);
+const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+const pick=arr=>arr[Math.floor(R()*arr.length)];
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const dec=(n,d)=>(n/Math.pow(10,d)).toFixed(d);
+const trim=s=>s.includes(".")?s.replace(/0+$/,"").replace(/\.$/,""):s;
+const neg=n=>n<0?"\u2212"+(-n):String(n);
+const par=n=>n<0?"("+neg(n)+")":String(n);
+const sg=n=>n<0?"\u2212 "+(-n):"+ "+n;
+const coef=m=>m===1?"x":m===-1?"\u2212x":neg(m)+"x";
+const sgn=()=>R()<.5?-1:1;
+const NUM=(v,show)=>({t:"num",v,show:show!==undefined?show:neg(v)});
+const FR=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return{t:"frac",n,d,v:n/d,show:d===1?String(n):n+"/"+d}};
+const GEN={
+1:()=>{if(R()<.5){const a=ri(120,980),b=ri(12,89);return{q:`${a} \u00d7 ${b}`,a:NUM(a*b)}}const d=ri(6,25),q=ri(12,99);return{q:`${d*q} \u00f7 ${d}`,a:NUM(q)}},
+2:()=>{const k=ri(0,3);
+ if(k===0){const A=ri(100,9999),B=ri(100,9999);return{q:`${dec(A,2)} + ${dec(B,2)}`,a:NUM((A+B)/100,trim(dec(A+B,2)))}}
+ if(k===1){const A=ri(1000,9999),B=ri(100,A-1);return{q:`${dec(A,2)} \u2212 ${dec(B,2)}`,a:NUM((A-B)/100,trim(dec(A-B,2)))}}
+ if(k===2){const A=ri(11,99),B=ri(2,9);return{q:`${dec(A,1)} \u00d7 ${dec(B,1)}`,a:NUM(A*B/100,trim(dec(A*B,2)))}}
+ const d=ri(2,9),Q=ri(12,99);return{q:`${dec(Q*d,1)} \u00f7 ${d}`,a:NUM(Q/10,trim(dec(Q,1)))}},
+3:()=>{const k=ri(0,3);let b=pick([2,3,4,5,6,8]),d=pick([2,3,4,5,6,8,9]),a=ri(1,b-1),c=ri(1,d-1);
+ if(k===0)return{q:`${a}/${b} + ${c}/${d}`,a:FR(a*d+c*b,b*d)};
+ if(k===1){if(a*d<c*b){[a,b,c,d]=[c,d,a,b]}if(a*d===c*b)return GEN[3]();return{q:`${a}/${b} \u2212 ${c}/${d}`,a:FR(a*d-c*b,b*d)}}
+ if(k===2)return{q:`${a}/${b} \u00d7 ${c}/${d}`,a:FR(a*c,b*d)};
+ return{q:`${a}/${b} \u00f7 ${c}/${d}`,a:FR(a*d,b*c)}},
+4:()=>{const k=ri(0,5);
+ if(k===0){const a=ri(2,20),b=ri(2,9),c=ri(2,9);return{q:`${a} + ${b} \u00d7 ${c}`,a:NUM(a+b*c)}}
+ if(k===1){const a=ri(2,12),b=ri(2,12),c=ri(2,9);return{q:`(${a} + ${b}) \u00d7 ${c}`,a:NUM((a+b)*c)}}
+ if(k===2){const a=ri(5,30),b=ri(2,6),c=ri(1,20);return{q:`${a} + ${b}\u00b2 \u2212 ${c}`,a:NUM(a+b*b-c)}}
+ if(k===3){const d=ri(2,6),m=ri(2,9),b=ri(1,8),c=ri(1,8);return{q:`${d*m} \u00d7 (${b} + ${c}) \u00f7 ${d}`,a:NUM(m*(b+c))}}
+ if(k===4){const b=ri(1,8),a=b+ri(1,6),c=ri(1,20);return{q:`(${a} \u2212 ${b})\u00b2 + ${c}`,a:NUM((a-b)**2+c)}}
+ const n=ri(2,9)*2,m=ri(1,5)*4;return{q:`0.5 \u00d7 ${n} + 3/4 \u00d7 ${m}`,a:NUM(n/2+3*m/4)}},
+5:()=>{const k=ri(0,3);
+ if(k===0){const n=ri(3,12),p=ri(2,40)/4;return{q:`${n} notebooks cost $${(n*p).toFixed(2)}. How much does 1 notebook cost? (in dollars)`,a:NUM(p,trim(p.toFixed(2)))}}
+ if(k===1){const n=ri(2,8),p=ri(2,24)/4,m=n*ri(2,5);return{q:`${n} pencils cost $${(n*p).toFixed(2)}. How much do ${m} pencils cost? (in dollars)`,a:NUM(m*p,trim((m*p).toFixed(2)))}}
+ if(k===2){const a=ri(1,7),b=ri(a+1,9),m=ri(2,9);return{q:`${a} : ${b} = x : ${b*m}. What is x?`,a:NUM(a*m)}}
+ const s=ri(30,70),h=ri(2,5);return{q:`A car travels ${s*h} miles in ${h} hours. How many miles per hour?`,a:NUM(s)}},
+6:()=>{const k=ri(0,3);
+ if(k===0){const p=pick([10,20,25,50,75,5,15,30,40]),base=ri(1,10)*20;return{q:`What is ${p}% of ${base}?`,a:NUM(base*p/100)}}
+ if(k===1){let w,p;do{w=pick([20,25,40,50,100,200]);p=pick([10,20,25,40,50,60,75,80])}while((w*p)%100!==0);return{q:`${w*p/100} is what percent of ${w}?`,a:NUM(p)}}
+ if(k===2){const u=pick([["feet","inches",12],["yards","feet",3],["meters","centimeters",100],["kilograms","grams",1000],["liters","milliliters",1000],["hours","minutes",60]]),n=ri(2,12);return{q:`Convert ${n} ${u[0]} to ${u[1]}.`,a:NUM(n*u[2])}}
+ const price=ri(2,12)*10,off=pick([10,20,25,50]),v=price*(100-off)/100;return{q:`A $${price} shirt is ${off}% off. What is the sale price? (in dollars)`,a:NUM(v,trim(v.toFixed(2)))}},
+7:()=>{const k=ri(0,2),a=ri(-20,20),b=ri(-20,20),c=ri(-15,15);
+ if(k===0)return{q:`${neg(a)} + ${par(b)}`,a:NUM(a+b)};
+ if(k===1)return{q:`${neg(a)} \u2212 ${par(b)}`,a:NUM(a-b)};
+ return{q:`${neg(a)} + ${par(b)} \u2212 ${par(c)}`,a:NUM(a+b-c)}},
+8:()=>{const k=ri(0,2),a=ri(-12,12)||5,b=ri(-12,12)||-4;
+ if(k===0)return{q:`${neg(a)} \u00d7 ${par(b)}`,a:NUM(a*b)};
+ if(k===1){const d=ri(2,12)*sgn(),q=ri(-12,12)||3;return{q:`${neg(d*q)} \u00f7 ${par(d)}`,a:NUM(q)}}
+ const c=ri(-6,6)||2;return{q:`${neg(a)} \u00d7 ${par(b)} \u00d7 ${par(c)}`,a:NUM(a*b*c)}},
+9:()=>{const k=ri(0,3),x=ri(2,9);
+ if(k===0){const a=ri(2,9),b=ri(1,15);return{q:`Evaluate ${a}x + ${b} when x = ${x}.`,a:NUM(a*x+b)}}
+ if(k===1){const a=ri(1,20);return{q:`Evaluate x\u00b2 \u2212 ${a} when x = ${x}.`,a:NUM(x*x-a)}}
+ if(k===2){const a=ri(2,9),b=ri(2,9);return{q:`Simplify: ${a}x + ${b}x`,a:{t:"term",v:a+b,show:(a+b)+"x"}}}
+ const a=ri(5,12),b=ri(1,4),c=ri(2,6);return{q:`Simplify: ${a}x \u2212 ${b}x + ${c}x`,a:{t:"term",v:a-b+c,show:(a-b+c)+"x"}}},
+10:()=>{const k=ri(0,4);
+ if(k===0){const x=ri(2,20),a=ri(2,15);return{q:`Solve: x + ${a} = ${x+a}`,a:NUM(x)}}
+ if(k===1){const x=ri(2,12),a=ri(2,9);return{q:`Solve: ${a}x = ${a*x}`,a:NUM(x)}}
+ if(k===2){const x=ri(2,12),a=ri(2,9),b=ri(1,15);return{q:`Solve: ${a}x + ${b} = ${a*x+b}`,a:NUM(x)}}
+ if(k===3){const D=ri(2,9),Nn=ri(2,9);return{q:`Maya has ${Nn+D} coins, all nickels and dimes, worth $${((5*Nn+10*D)/100).toFixed(2)}. How many dimes does she have?`,a:NUM(D)}}
+ const m=ri(8,15),d=ri(2,6);return{q:`Ravi is ${d} years older than Mina. The sum of their ages is ${2*m+d}. How old is Mina?`,a:NUM(m)}},
+11:()=>{const k=ri(0,2),x=ri(-6,9)||3;
+ if(k===0){const c=ri(1,5),a=c+ri(1,5),b=ri(1,9)*sgn(),d=(a-c)*x+b;if(d===0)return GEN[11]();return{q:`Solve: ${a}x ${sg(b)} = ${c===1?"":c}x ${sg(d)}`,a:NUM(x)}}
+ if(k===1){const a=ri(2,6),b=ri(1,6);return{q:`Solve: ${a}(x + ${b}) = ${neg(a*(x+b))}`,a:NUM(x)}}
+ const a=ri(2,9),b=ri(1,12);return{q:`Solve: ${a}x \u2212 ${b} = ${neg(a*x-b)}`,a:NUM(x)}},
+12:()=>{const k=ri(0,4);
+ if(k===0){const m=ri(-4,5)||2,x1=ri(-3,3),y1=ri(-5,5),dx=ri(1,4);return{q:`What is the slope of the line through (${neg(x1)}, ${neg(y1)}) and (${neg(x1+dx)}, ${neg(y1+m*dx)})?`,a:NUM(m)}}
+ const m=ri(-5,6)||3,b=ri(1,9)*sgn(),x=ri(1,6);
+ if(k===1)return{q:`In y = ${coef(m)} ${sg(b)}, what is the slope?`,a:NUM(m)};
+ if(k===2)return{q:`In y = ${coef(m)} ${sg(b)}, what is the y-intercept?`,a:NUM(b)};
+ return{q:`If y = ${coef(m)} ${sg(b)}, what is y when x = ${x}?`,a:NUM(m*x+b)}}
+};
+const upto=w=>Array.from({length:Math.min(w,12)},(_,i)=>i+1);
+function topicPool(w){if(w===6)return[5,6];if(w===12)return[11,12];if(w<=12)return[w];return upto(12)}
+function specFor(w,kind){
+  if(kind==="tue"){if(w===14)return{n:20,min:45,top:topicPool(w),mix:upto(12),nTop:20};return{n:10,min:20,top:topicPool(w),mix:upto(w),nTop:10}}
+  return{n:12,min:30,top:topicPool(w),mix:upto(w),nTop:6};
+}
+function makeSet(w,kind,attempt){
+  const sp=specFor(w,kind);R=rng(w*1000+(kind==="tue"?1:2)*100+attempt*7+13);
+  const items=[],seen=new Set();
+  for(let i=0;i<sp.n;i++){const pool=i<sp.nTop?sp.top:sp.mix;let it,t=0;do{it=GEN[pick(pool)]();t++}while(seen.has(it.q)&&t<8);seen.add(it.q);items.push(it)}
+  return items;
+}
+function parseNum(s){s=String(s).replace(/[$,]/g,"").replace(/\u2212/g,"-").replace(/\s+/g," ").trim();if(!s)return null;
+  let m=s.match(/^(-?)(\d+) (\d+)\/(\d+)$/);if(m){if(+m[4]===0)return null;return(m[1]?-1:1)*(+m[2]+ +m[3]/+m[4])}
+  m=s.match(/^(-?\d+)\/(\d+)$/);if(m){if(+m[2]===0)return null;return+m[1]/+m[2]}
+  if(/^-?(\d+\.?\d*|\.\d+)$/.test(s))return parseFloat(s);return null}
+function parseTerm(s){s=String(s).replace(/\s+/g,"").replace(/\u2212/g,"-").toLowerCase();const m=s.match(/^(-?\d*)x$/);if(!m)return null;if(m[1]==="")return 1;if(m[1]==="-")return-1;return+m[1]}
+function isRight(a,input){
+  if(a.t==="term"){const u=parseTerm(input);return u!==null&&u===a.v}
+  const u=parseNum(input);if(u===null)return false;
+  if(a.t==="frac"&&!/\//.test(input))return Math.abs(u-a.v)<0.005;
+  return Math.abs(u-a.v)<1e-6;
+}
+const sheet={w:1,kind:"tue",attempt:0,items:[],answers:[],checked:false,end:0,timer:null};
+const ATT="aarav-alg1-attempts";
+function attemptOf(w,k){try{return(JSON.parse(localStorage.getItem(ATT)||"{}")[w+k])|0}catch(e){return 0}}
+function setAttempt(w,k,n){try{const o=JSON.parse(localStorage.getItem(ATT)||"{}");o[w+k]=n;localStorage.setItem(ATT,JSON.stringify(o))}catch(e){}}
+function startSheet(w,kind,attempt){
+  sheet.w=w;sheet.kind=kind;sheet.attempt=attempt===undefined?attemptOf(w,kind):attempt;
+  sheet.items=makeSet(w,kind,sheet.attempt);sheet.answers=sheet.items.map(()=>"");sheet.checked=false;sheet.end=0;
+  clearInterval(sheet.timer);renderSheet();
+}
+function openSheet(w,kind){startSheet(w,kind);go("worksheet")}
+function fmtT(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function renderSheet(){
+  const host=$("tab-worksheet");host.textContent="";
+  const w=WEEKS[sheet.w-1],sp=specFor(sheet.w,sheet.kind);
+  const title=sheet.kind==="tue"?(sheet.w===14?"Practice test":"Tuesday worksheet"):"Weekend timed set";
+  const head=el("div",{class:"card"},el("div",{class:"kicker"},"Week "+w.n+" · "+w.dates),el("h2",null,title),
+    el("p",{class:"sub"},w.focus+" "+(sheet.kind==="tue"?"":"Mixed with earlier topics. ")+"Work each problem on paper and show every step. Then type only the answer. Fractions can be typed like 3/4 or 1 1/2."));
+  if(sheet.w===6||sheet.w===12)head.append(el("p",{class:"sub"},"Also retake your Math Power Check printout this week. This worksheet is extra practice."));
+  const tm=el("span",{class:"timer",id:"timer"},sp.min+":00");
+  const startB=el("button",{class:"btn ghost",type:"button"},"Start "+sp.min+"-minute timer");
+  startB.addEventListener("click",()=>{sheet.end=Date.now()+sp.min*60000;clearInterval(sheet.timer);const tick=()=>{const left=sheet.end-Date.now();tm.textContent=left>0?fmtT(left):"Time is up. Finish your problem.";if(left<=0)clearInterval(sheet.timer)};tick();sheet.timer=setInterval(tick,1000)});
+  const newB=el("button",{class:"btn ghost",type:"button"},"New set of problems");
+  newB.addEventListener("click",()=>{const n=sheet.attempt+1;setAttempt(sheet.w,sheet.kind,n);startSheet(sheet.w,sheet.kind,n)});
+  const prB=el("button",{class:"btn ghost",type:"button"},"Print");
+  prB.addEventListener("click",()=>{try{window.print()}catch(e){}});
+  head.append(el("div",{class:"ws-top no-print"},startB,tm,el("span",{class:"spacer"}),newB,prB));
+  host.append(head);
+  const list=el("div",{class:"card"});const rows=[];
+  sheet.items.forEach((it,i)=>{
+    const inp=el("input",{class:"ws-in",type:"text",inputmode:"text",autocomplete:"off",id:"ws-a"+i,"aria-label":"Answer to problem "+(i+1)});
+    inp.addEventListener("input",()=>{sheet.answers[i]=inp.value});
+    const row=el("div",{class:"ws-row",id:"ws-r"+i},el("div",{class:"ws-n"},String(i+1)),el("div",{class:"ws-q"},it.q),inp);
+    list.append(row);rows.push(row);
+  });
+  const res=el("div",{id:"ws-res",class:"no-print",style:"margin-top:12px"});
+  const chkB=el("button",{class:"btn",type:"button"},"Check my answers");
+  chkB.addEventListener("click",()=>checkSheet(rows,res));
+  list.append(el("div",{class:"ws-top no-print"},chkB),res);
+  host.append(list);
+}
+function checkSheet(rows,res){
+  let score=0,answered=0;
+  sheet.items.forEach((it,i)=>{
+    const row=rows[i];row.classList.remove("ok","bad");row.querySelectorAll(".ws-fb").forEach(x=>x.remove());
+    const val=sheet.answers[i];if(String(val).trim()!=="")answered++;
+    const ok=isRight(it.a,val);
+    if(ok){score++;row.classList.add("ok")}
+    else{
+      row.classList.add("bad");
+      const fb=el("div",{class:"ws-fb"},"Right answer: "+it.a.show+".");
+      const sel=el("select",{"aria-label":"Why I missed problem "+(i+1)},el("option",null,"Careless slip"),el("option",null,"Set it up wrong"),el("option",null,"Did not know how"));
+      const add=el("button",{class:"mini",type:"button"},"Add to mistake log");
+      add.addEventListener("click",()=>{addMistake({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString().slice(0,10),prob:it.q,mine:String(val).trim(),right:it.a.show,why:sel.value,ts:Date.now()});add.disabled=true;add.textContent="Added"});
+      fb.append(sel,add);row.append(fb);
+    }
+  });
+  sheet.checked=true;
+  const n=sheet.items.length;res.textContent="";
+  res.append(el("div",{class:"chip "+(score>=Math.ceil(n*.8)?"good":"warn")},"Score: "+score+" of "+n),
+    el("p",{class:"sub"},score>=Math.ceil(n*.8)?"Nice work. Add any misses to your mistake log.":"Look at each missed problem, find where it went wrong, and add it to your mistake log. Then try a new set."));
+  const id="w"+sheet.w;const cur=Object.assign({d:[0,0,0,0],n:"",s:{}},weeksState[id]);cur.s=Object.assign({},cur.s);cur.s[sheet.kind]=[score,n];weeksState[id]=cur;writeWeek(id);
+  if(answered===n){const idx=sheet.kind==="tue"?1:3;if(!wState(sheet.w).d[idx])toggle(sheet.w,idx,true);res.append(el("p",{class:"sub"},"This session is marked done on your plan."))}
+  else paint();
+}
+
+function wsLine(s){const p=[];const x=s&&s.s||{};if(x.tue)p.push("Tuesday worksheet: "+x.tue[0]+" of "+x.tue[1]);if(x.wknd)p.push("Weekend set: "+x.wknd[0]+" of "+x.wknd[1]);return p.length?p.join(" · "):"No worksheet scores yet."}
+function wsRow(w){const a=el("button",{class:"btn ghost",type:"button"},w.n===14?"Open practice test":"Open Tuesday worksheet");a.addEventListener("click",()=>openSheet(w.n,"tue"));const b=el("button",{class:"btn ghost",type:"button"},"Open weekend timed set");b.addEventListener("click",()=>openSheet(w.n,"wknd"));return el("div",null,el("div",{class:"wsbtns no-print"},a,b),el("div",{class:"wsline",id:"wsl"+w.n},"No worksheet scores yet."))}
 
 $("m-date").valueAsDate=new Date();
 $("mform").addEventListener("submit",e=>{
