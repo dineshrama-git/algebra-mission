@@ -63,6 +63,18 @@ section[hidden]{display:none}
 .chip.good{background:var(--good-bg);color:var(--good);border-color:var(--good)}
 .chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 .khan{margin:8px 0}.khan .kl{font-weight:700;margin-top:6px}.khan .ku a{font-weight:600}.khan ol{margin:4px 0 8px 22px;padding:0}.khan li{margin:2px 0}
+
+.meter{margin:14px 0;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:14px 16px;box-shadow:5px 5px 0 var(--ink)}
+.meter h2{margin:0 0 2px;font-size:20px}.meter .rank{font-weight:700;font-size:18px;text-align:center;margin:-6px 0 2px}
+.meter svg.gauge{display:block;width:100%;max-width:420px;margin:0 auto}
+.meter .needle{transform-origin:150px 150px;transition:transform 1.1s cubic-bezier(.2,1.4,.4,1)}
+.meter .nextb{text-align:center;margin:2px 0 10px;color:var(--muted);font-size:15px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.badge{border:2px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;line-height:1.2;color:var(--muted);background:transparent}
+.badge b{display:flex;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line);align-items:center;justify-content:center;font-size:15px}
+.badge.on{border-color:var(--ink);color:var(--ink);background:var(--warn-bg)}.badge.on b{background:var(--good);border-color:var(--ink);color:#fff}
+.badge.cur{border-style:dashed;border-color:var(--ink);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.meter .needle{transition:none}}
 .heads{margin:8px 0;padding:8px 12px;border-left:4px solid var(--pencil);background:var(--warn-bg);border-radius:0 8px 8px 0;font-size:15px}
 .wk summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}
 .wk summary::-webkit-details-marker{display:none}
@@ -131,6 +143,7 @@ a.btn{text-decoration:none;display:inline-block}
 </div>
 
 <pre id="copied" style="white-space:pre-wrap;font:14px var(--body);margin:10px 0 0" hidden></pre>
+<section class="meter" id="meter" aria-label="Launch meter"><h2>My launch meter</h2><div id="meterbody"></div></section>
 <nav aria-label="Pages">
   <button data-tab="today">Today</button>
   <button data-tab="weeks">My 15 topics</button>
@@ -274,6 +287,31 @@ function buildChecks(){
       el("div",{class:"score"},inp,"of",tot))));
   });
 }
+
+const SHORT=["Long division","Decimals","Fractions","Order of ops","Ratios","Percents","Add negatives","Multiply negatives","Expressions","Equations","Multi-step","Slope","Mixed practice","Practice test","Final review"];
+const RANKS=["Ready to launch","Long-division Rookie","Decimal Dasher","Fraction Fighter","Order-of-Operations Officer","Ratio Racer","Percent Pro","Negative Navigator","Sign Slayer","Expression Explorer","Variable Voyager","Equation Climber","Multi-step Master","Slope Surfer","Test-Ready Champion","Algebra 1 Ready!"];
+function polar(a,r){const t=a*Math.PI/180;return [150+r*Math.cos(t),150-r*Math.sin(t)]}
+function arcP(a0,a1,r){const p=polar(a0,r),q=polar(a1,r);return "M"+p[0].toFixed(1)+" "+p[1].toFixed(1)+" A"+r+" "+r+" 0 0 1 "+q[0].toFixed(1)+" "+q[1].toFixed(1)}
+let meterBuilt=false;
+function buildMeter(){
+  const host=$("meterbody");let seg="";const span=180/15;
+  for(let i=0;i<15;i++){const a0=180-i*span-0.8,a1=180-(i+1)*span+0.8;seg+='<path d="'+arcP(a0,a1,118)+'" stroke="var(--line)" stroke-width="20" fill="none"/><path id="mseg'+i+'" d="'+arcP(a0,a0,118)+'" stroke="var(--good)" stroke-width="20" fill="none"/>'}
+  let ticks="";for(let i=0;i<=15;i+=5){const a=180-i*span,p=polar(a,134);ticks+='<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+(i*4)+'</text>'}
+  host.innerHTML='<svg class="gauge" viewBox="0 0 300 175" role="img" aria-label="Launch meter">'+seg+ticks+'<g class="needle" id="needle" style="transform:rotate(-90deg)"><line x1="150" y1="150" x2="150" y2="46" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></g><circle cx="150" cy="150" r="11" fill="var(--ink)"/><text id="mday" x="150" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)"></text></svg><div class="rank" id="mrank"></div><div class="nextb" id="mnext"></div><div class="badges" id="mbadges"></div>';
+  const bd=$("mbadges");WEEKS.forEach(w=>{const d=document.createElement("div");d.className="badge";d.id="mb"+w.n;d.innerHTML='<b>'+w.n+'</b>'+SHORT[w.n-1];bd.append(d)});
+  meterBuilt=true;
+}
+function paintMeter(){
+  if(!meterBuilt)buildMeter();
+  let done=0,topics=0;const span=180/15;
+  WEEKS.forEach((w,i)=>{const c=doneCount(w.n);done+=c;if(c===4)topics++;const a0=180-i*span-0.8,a1=180-(i+1)*span+0.8;const f=c/4;$("mseg"+i).setAttribute("d",f>0?arcP(a0,a0+(a1-a0)*f,118):arcP(a0,a0,118));
+    const b=$("mb"+w.n);b.className="badge"+(c===4?" on":"");if(c===4)b.firstChild.textContent="\u2713"; else b.firstChild.textContent=w.n});
+  const cur=WEEKS.findIndex(w=>doneCount(w.n)<4);if(cur>=0)$("mb"+WEEKS[cur].n).classList.add("cur");
+  $("needle").style.transform="rotate("+(-90+180*done/60)+"deg)";
+  $("mday").textContent=done+" of 60 days";
+  $("mrank").textContent=RANKS[topics];
+  $("mnext").textContent=cur<0?"All 15 badges earned. You are ready.":(4-doneCount(WEEKS[cur].n))+" more day"+(4-doneCount(WEEKS[cur].n)>1?"s":"")+" to earn the "+SHORT[cur]+" badge";
+}
 function paintToday(){
   const host=$("tab-today");host.textContent="";
   const ti=WEEKS.findIndex(w=>doneCount(w.n)<4);
@@ -327,7 +365,7 @@ function paint(){
       r.append(el("span",{class:"chip "+chip[0]},chip[1]));
     }
   });
-  paintToday();paintMistakes();
+  paintToday();paintMistakes();paintMeter();
 }
 function paintMistakes(){
   const pat=$("mpat"),tb=$("mtable");pat.textContent="";tb.textContent="";
