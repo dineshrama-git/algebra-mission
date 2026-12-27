@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Algebra 1 mission</title>
+<meta name="claude:search" content="A study tracker for a 6th grader preparing for a spring placement test into Algebra 1. Shows today's session, a 15-week checklist with Khan Academy units, practice-check scores and a mistake log, with a progress bar that updates as sessions are ticked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: graph-paper page, one column, tabs on top, big progress up front. */
+:root{--bg:#f6f4ec;--grid:#e3e6ea;--card:#ffffff;--ink:#14213d;--muted:#5a6477;--line:#d5d9e0;--accent:#2f5bea;--accent-ink:#ffffff;--good:#1f9d63;--good-bg:#dff5e9;--warn:#b86e00;--warn-bg:#fff0d0;--bad:#c2410c;--bad-bg:#ffe6dc;--pencil:#ffd23f;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"Lexend","Segoe UI",Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101626;--grid:#1a2338;--card:#182036;--ink:#eef1f8;--muted:#a3adc2;--line:#2c3856;--accent:#7b9bff;--accent-ink:#0b1020;--good:#48d597;--good-bg:#12392a;--warn:#ffb84d;--warn-bg:#3b2d0f;--bad:#ff8f66;--bad-bg:#40201a;--pencil:#ffd23f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101626;--grid:#1a2338;--card:#182036;--ink:#eef1f8;--muted:#a3adc2;--line:#2c3856;--accent:#7b9bff;--accent-ink:#0b1020;--good:#48d597;--good-bg:#12392a;--warn:#ffb84d;--warn-bg:#3b2d0f;--bad:#ff8f66;--bad-bg:#40201a;--pencil:#ffd23f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:400 16px/1.5 var(--body)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.05}
+.sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+.save{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.save.ok{color:var(--good);border-color:var(--good)}
+.save.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-bg)}
+.hero{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:18px;box-shadow:5px 5px 0 var(--ink);display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ring{position:relative;width:128px;height:128px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font:800 30px var(--display);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:800 24px var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(15,1fr);gap:5px;align-items:end;height:64px}
+.bar{display:flex;flex-direction:column-reverse;gap:2px;height:100%}
+.bar i{flex:1;border-radius:3px;background:var(--line)}
+.bar i.on{background:var(--good)}
+.bar.now{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.barlab{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-8px}
+nav{display:flex;gap:6px;margin:18px 0 14px;flex-wrap:wrap}
+nav button{border:2px solid var(--ink);background:var(--card);border-radius:99px;padding:7px 16px;cursor:pointer;font-weight:500}
+nav button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.today{border:2px solid var(--accent)}
+.today h2{font-size:22px;margin-bottom:4px}
+.kicker{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.big{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.btn{border:2px solid var(--ink);background:var(--pencil);color:#14213d;border-radius:12px;padding:10px 18px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.chip.good{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.heads{margin:8px 0;padding:8px 12px;border-left:4px solid var(--pencil);background:var(--warn-bg);border-radius:0 8px 8px 0;font-size:15px}
+.wk summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}
+.wk summary::-webkit-details-marker{display:none}
+.wk summary h3{font-size:18px}
+.wk .when{color:var(--muted);font-size:14px}
+.wk .spacer{flex:1}
+.wk.now{border:2px solid var(--accent)}
+.wk.done{background:var(--good-bg)}
+.tick{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line);cursor:pointer}
+.tick input{width:24px;height:24px;margin-top:2px;accent-color:var(--good);flex:none}
+.tick.off{opacity:.7}
+.note{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);resize:vertical}
+.part{font:800 20px var(--display);margin:20px 0 8px}
+.chk{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.score{display:flex;gap:6px;align-items:center}
+.score input{width:64px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);text-align:center;font-variant-numeric:tabular-nums}
+form.log{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+form.log label{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--muted)}
+form.log input,form.log select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+form.log .full{grid-column:1/-1}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.x{border:0;background:none;cursor:pointer;color:var(--muted);font-size:18px;padding:2px 8px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.why{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rules li{margin:4px 0}
+@media (max-width:560px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}form.log{grid-template-columns:1fr}.chk{grid-template-columns:1fr}}
+</style>
+
+<header>
+  <div>
+    <h1>My Algebra 1 mission</h1>
+    <p class="sub">Four short sessions a week. Tick them off and watch the bar fill.</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="copyp" type="button">Copy my progress</button><span id="save" class="save" role="status">Loading</span></div>
+</header>
+
+<div class="hero" id="hero">
+  <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--good)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="num" id="pct">0%</div></div>
+  <div class="stats">
+    <div class="stat"><b id="sDone">0</b><span>sessions done of 60</span></div>
+    <div class="stat"><b id="wDone">0</b><span>weeks finished of 15</span></div>
+    <div class="stat"><b id="mCount">0</b><span>mistakes logged</span></div>
+  </div>
+  <div class="bars" id="bars" aria-label="Sessions done in each of the 15 weeks"></div>
+  <div class="barlab"><span>Week 1</span><span>Week 15</span></div>
+</div>
+
+<pre id="copied" style="white-space:pre-wrap;font:14px var(--body);margin:10px 0 0" hidden></pre>
+<nav aria-label="Pages">
+  <button data-tab="today">Today</button>
+  <button data-tab="weeks">My 15 weeks</button>
+  <button data-tab="checks">Big checks</button>
+  <button data-tab="mistakes">Mistake log</button>
+  <button data-tab="rules">How it works</button>
+</nav>
+
+<section id="tab-today"></section>
+<section id="tab-weeks" hidden></section>
+<section id="tab-checks" hidden></section>
+<section id="tab-mistakes" hidden>
+  <div class="card">
+    <h2>Add a mistake</h2>
+    <p class="sub">Every missed problem gets one row. Then look for a pattern.</p>
+    <form class="log" id="mform">
+      <label>Date<input type="date" id="m-date" required></label>
+      <label>Problem (short)<input type="text" id="m-prob" required maxlength="140" placeholder="Solve 3x + 4 = 19"></label>
+      <label>My answer<input type="text" id="m-mine" maxlength="80"></label>
+      <label>Right answer<input type="text" id="m-right" maxlength="80"></label>
+      <label class="full">Why I missed it
+        <select id="m-why"><option>Careless slip</option><option>Set it up wrong</option><option>Did not know how</option></select>
+      </label>
+      <div class="full"><button class="btn" type="submit" id="m-add">Add to my log</button></div>
+    </form>
+  </div>
+  <div class="card" id="mpat"></div>
+  <div class="card tbl" id="mtable"></div>
+</section>
+<section id="tab-rules" hidden>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol class="rules">
+      <li>On Khan Academy, do the exercises first. Watch a video only when I am stuck.</li>
+      <li>On paper, show every step. Steps are how I find my mistakes.</li>
+      <li>Write every mistake in the Mistake log.</li>
+      <li>Aim for Mastered on Khan, not just Practiced.</li>
+    </ol>
+    <p class="sub">My week: Monday Khan 25 min. Tuesday paper 20 min. Thursday Khan 20 min. One weekend day, a timed set for 30 min on the day with no game. Wednesday and Friday are off from this plan.</p>
+    <p class="sub">The test date is not set yet. A parent will tell me when it is, and the last weeks will move to match.</p>
+  </div>
+</section>
+</div>
+
+<script>
+const WEEKS=[{"n": 1, "dates": "Jan 3 to 9", "focus": "Long division and multiplication.", "khan": "6th grade: Arithmetic operations.", "heads": "Monday Jan 4 is a no-school day, so do a longer 40-minute Khan session. Saturday Jan 9 is Math Counts in the morning, so do your timed practice after it or on the other weekend day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on long division and multiplication, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 2, "dates": "Jan 10 to 16", "focus": "Decimals.", "khan": "Pre-algebra: Decimals.", "heads": "Thursday Jan 14 is your Science Olympiad test at 7 pm. Keep Thursday Khan to 15 minutes and finish by 5:15.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing decimals, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 3, "dates": "Jan 17 to 23", "focus": "Fractions.", "khan": "Pre-algebra: Fractions.", "heads": "Monday Jan 18 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding, subtracting, multiplying and dividing fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 4, "dates": "Jan 24 to 30", "focus": "Fractions and decimals together, plus order of operations.", "khan": "6th grade: Properties of numbers, and 6th grade: Arithmetic operations.", "heads": "If you signed up for the AMC 8 contest on Tuesday Jan 26 at 3:40 pm, move your Tuesday paper practice to Monday or Sunday. Thursday Jan 28 is the last soccer clinic.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed problems with parentheses and exponents, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 5, "dates": "Jan 31 to Feb 6", "focus": "Ratios and rates.", "khan": "6th grade: Ratios, rates, & percentages.", "heads": "From Feb 2, Tuesday and Thursday evenings are free, so you can work up to 25 minutes.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on unit rates and equal ratios in word problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 6, "dates": "Feb 7 to 13", "focus": "Percents and unit conversion.", "khan": "6th grade: Ratios, rates, & percentages (then take the unit test).", "heads": "Friday Feb 12 is no school. Check 1 is on Saturday Feb 13. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Parts A and B of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 1}, {"n": 7, "dates": "Feb 14 to 20", "focus": "Adding and subtracting negative numbers.", "khan": "7th grade: Negative numbers: addition and subtraction.", "heads": "Monday Feb 15 is no school. Do a 40-minute Khan session.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on adding and subtracting negative numbers and fractions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 8, "dates": "Feb 21 to 27", "focus": "Multiplying and dividing negative numbers.", "khan": "7th grade: Negative numbers: multiplication and division.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on mixed negative-number problems, checking every sign, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 9, "dates": "Feb 28 to Mar 6", "focus": "Variables and expressions.", "khan": "6th grade: Variables & expressions, and Algebra 1: Algebra foundations.", "heads": "Saturday Mar 6 is the BCS Benefit in the evening. Do your timed practice in the morning.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on simplifying and evaluating expressions, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 10, "dates": "Mar 7 to 13", "focus": "Equations and word problems.", "khan": "6th grade: Equations & inequalities introduction, and 7th grade: Expressions, equations, & inequalities.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on coin, age and rate word problems (add some RSM homework problems), 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 11, "dates": "Mar 14 to 20", "focus": "Multi-step equations.", "khan": "Algebra 1: Solving equations & inequalities.", "heads": "", "items": ["Monday: Khan Academy, 25 min", "Tuesday: 10 paper problems on multi-step equations, checking every answer, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 12, "dates": "Mar 21 to 27", "focus": "Graphs, slope and y = mx + b.", "khan": "Algebra 1: Linear equations & graphs.", "heads": "Check 2 is on Saturday Mar 27. See the Big Checks list.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: retake Part C of the Math Power Check, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 2}, {"n": 13, "dates": "Mar 28 to Apr 3", "focus": "Mixed practice against the clock.", "khan": "6th grade: course challenge (only for units not yet Mastered).", "heads": "Thursday Apr 1 is the Noetic math competition at 3:40 pm. Count it as practice, and skip Thursday Khan if you are tired.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: a mixed practice set of 10 problems, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}, {"n": 14, "dates": "Apr 4 to 10", "focus": "Full practice test.", "khan": "Algebra 1: Algebra foundations, and Algebra 1: Solving equations & inequalities (only skills not yet Mastered).", "heads": "Spring Break is Apr 5 to 9. Take the practice test early in the week and do 20 minutes of review each day.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: take the 45-minute practice test, then redo every problem I missed", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}, {"n": 15, "dates": "Apr 11 to test day", "focus": "Light review.", "khan": "Any skill that dropped below Mastered.", "heads": "No new topics this week. Get a good night of sleep before the test.", "items": ["Monday: Khan Academy, 25 min", "Tuesday: read my Mistake Log and do a short set, 20 min", "Thursday: Khan Academy, 20 min", "Weekend: timed practice set, 30 min, then check my mistakes"], "phase": 3}];
+const CHECKS=[
+ {id:"c0",name:"Math Power Check",when:"Dec 29 or Dec 31",desc:"13 problems, about 35 minutes. Just see where I am.",total:13,goal:null},
+ {id:"c1",name:"Check 1",when:"Saturday Feb 13",desc:"Retake Parts A and B, then the Khan ratios unit test.",total:8,goal:7,goalText:"7 of 8 on paper and 80% or more on Khan"},
+ {id:"c2",name:"Check 2",when:"Saturday Mar 27",desc:"Retake Part C, then the Khan Algebra 1 equations unit test.",total:6,goal:5,goalText:"5 of 6 on paper and 80% or more on Khan"},
+ {id:"c3",name:"Practice test",when:"Saturday Apr 10",desc:"45 minutes, finished on time.",total:null,goal:null,goalText:"85% or more, finished on time"}
+];
+const START=new Date(2027,0,3);
+const DAY=864e5;
+let weeksState={},checksState={},mistakes=[];
+let mode="local",ready=false;
+const $=id=>document.getElementById(id);
+const el=(t,props,...kids)=>{const e=document.createElement(t);if(props)for(const k in props){if(k==="class")e.className=props[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),props[k]);else if(k==="checked")e.checked=props[k];else e.setAttribute(k,props[k])}for(const c of kids)e.append(c);return e};
+const LS="aarav-alg1-mission-v1";
+
+/* ---------- storage: shared db when available, this browser otherwise ---------- */
+let db=null;const queues={};
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");weeksState=s.weeks||{};checksState=s.checks||{};mistakes=s.mistakes||[]}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({weeks:weeksState,checks:checksState,mistakes}))}catch(e){}}
+function queue(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{if(e&&e.code==="invalid_argument"||e&&e.code==="not_granted"){setSave("warn","View only: ask a parent for edit access")}else{setSave("warn","Could not save. Try again.")}});return queues[path]}
+function writeWeek(id){const d=weeksState[id]||{d:[0,0,0,0],n:""};if(mode==="db")queue("weeks/"+id,()=>db.doc("weeks/"+id).set({d:d.d,n:d.n||""}));else saveLocal()}
+function writeCheck(id){if(mode==="db")queue("checks/"+id,()=>db.doc("checks/"+id).set(checksState[id]||{}));else saveLocal()}
+function addMistake(m){if(mode==="db")queue("mistakes/"+m.id,()=>db.doc("mistakes/"+m.id).set({date:m.date,prob:m.prob,mine:m.mine,right:m.right,why:m.why,ts:m.ts}));else{mistakes.push(m);saveLocal();paint()}}
+function delMistake(id){if(mode==="db")queue("mistakes/"+id,()=>db.doc("mistakes/"+id).delete());else{mistakes=mistakes.filter(x=>x.id!==id);saveLocal();paint()}}
+function setSave(cls,txt){const s=$("save");s.className="save "+(cls||"");s.textContent=txt}
+
+async function initStorage(){
+  loadLocal();ready=true;setSave("warn","Saved on this laptop only");paint();
+  let d=null;try{if(typeof claude!=="undefined")d=await claude.use("db")}catch(e){}
+  if(!d)return;
+  db=d;let got=0;const need=3;
+  const timer=setTimeout(()=>{if(got<need)setSave("warn","Can't reach online saving yet")},10000);
+  const first=()=>{got++;if(got>=need){clearTimeout(timer);mode="db";setSave("ok","Saved online");paint()}};
+  const once=(name)=>{let f=false;return ()=>{if(!f){f=true;first()}}};
+  const a=once(),b=once(),c=once();
+  const err=()=>{setSave("warn","Saved on this laptop only")};
+  db.collection("weeks").onSnapshot(s=>{weeksState={};s.docs.forEach(x=>{if(x.exists)weeksState[x.id]=x.data()});if(!s.metadata.fromCache)a();if(mode==="db")paint()},err);
+  db.collection("checks").onSnapshot(s=>{checksState={};s.docs.forEach(x=>{if(x.exists)checksState[x.id]=x.data()});if(!s.metadata.fromCache)b();if(mode==="db")paint()},err);
+  db.collection("mistakes").onSnapshot(s=>{mistakes=s.docs.filter(x=>x.exists).map(x=>Object.assign({id:x.id},x.data()));if(!s.metadata.fromCache)c();if(mode==="db")paint()},err);
+}
+
+/* ---------- helpers ---------- */
+const wState=n=>weeksState["w"+n]||{d:[0,0,0,0],n:""};
+const doneCount=n=>wState(n).d.filter(Boolean).length;
+function currentWeek(){const t=new Date();t.setHours(0,0,0,0);const i=Math.floor((t-START)/(7*DAY));return i}
+function toggle(n,i,val){const id="w"+n;const cur=Object.assign({d:[0,0,0,0],n:""},weeksState[id]);cur.d=cur.d.slice();cur.d[i]=val?1:0;weeksState[id]=cur;writeWeek(id);paint()}
+function setNote(n,txt){const id="w"+n;const cur=Object.assign({d:[0,0,0,0],n:""},weeksState[id]);if((cur.n||"")===txt)return;cur.n=txt;weeksState[id]=cur;writeWeek(id)}
+
+/* ---------- build static parts once ---------- */
+const weekEls={};
+function buildWeeks(){
+  const host=$("tab-weeks");let lastPhase=0;
+  const names={1:"Part 1: Build strong basics (Jan 3 to Feb 13)",2:"Part 2: Get ready for Algebra 1 (Feb 14 to Mar 27)",3:"Part 3: Practice like it is the real test (Mar 28 to test day)"};
+  WEEKS.forEach(w=>{
+    if(w.phase!==lastPhase){host.append(el("div",{class:"part"},names[w.phase]));lastPhase=w.phase}
+    const sum=el("summary",null,el("h3",null,"Week "+w.n),el("span",{class:"when"},w.dates),el("span",{class:"spacer"}),el("span",{class:"chip",id:"wchip"+w.n},"0 of 4"));
+    const body=el("div",null,
+      el("div",null,el("b",null,"This week: "),w.focus),
+      el("div",null,el("b",null,"Khan Academy: "),w.khan));
+    if(w.heads)body.append(el("div",{class:"heads"},el("b",null,"Heads up: "),w.heads));
+    const ticks=w.items.map((t,i)=>{const cb=el("input",{type:"checkbox",id:`t${w.n}-${i}`,"aria-label":t});cb.addEventListener("change",()=>toggle(w.n,i,cb.checked));return el("label",{class:"tick",id:`tl${w.n}-${i}`},cb,el("span",null,t))});
+    body.append(...ticks);
+    const note=el("textarea",{class:"note",id:"note"+w.n,rows:"2",placeholder:"My notes for this week",maxlength:"600","aria-label":"Notes for week "+w.n});
+    note.addEventListener("change",()=>setNote(w.n,note.value));
+    body.append(note);
+    const d=el("details",{class:"card wk",id:"wk"+w.n},sum,body);
+    host.append(d);weekEls[w.n]={d,note};
+  });
+}
+function buildChecks(){
+  const host=$("tab-checks");
+  host.append(el("div",{class:"card"},el("h2",null,"The big checks"),el("p",{class:"sub"},"A check is a practice run, not a grade. If I miss the goal, I spend the next week on that topic.")));
+  CHECKS.forEach(c=>{
+    const inp=el("input",{type:"number",min:"0",max:"100",inputmode:"numeric",id:"cs-"+c.id,"aria-label":c.name+" score"});
+    const tot=el("input",{type:"number",min:"1",max:"100",inputmode:"numeric",id:"ct-"+c.id,"aria-label":c.name+" out of"});
+    const save=()=>{const s=inp.value===""?null:Number(inp.value);const t=tot.value===""?null:Number(tot.value);checksState[c.id]={score:s,total:t};writeCheck(c.id);paint()};
+    inp.addEventListener("change",save);tot.addEventListener("change",save);
+    host.append(el("div",{class:"card"},el("div",{class:"chk"},
+      el("div",null,el("h3",null,c.name),el("div",{class:"sub"},c.when),el("div",null,c.desc),c.goalText?el("div",{class:"sub"},"Goal: "+c.goalText):"",el("div",{id:"cres-"+c.id,style:"margin-top:6px"})),
+      el("div",{class:"score"},inp,"of",tot))));
+  });
+}
+function paintToday(){
+  const host=$("tab-today");host.textContent="";
+  const wi=currentWeek();const now=new Date();const dow=now.getDay();
+  const names=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const card=el("div",{class:"card today"});
+  if(wi<0){
+    card.append(el("div",{class:"kicker"},"Getting ready"),el("h2",null,"The plan starts Sunday Jan 3"),el("p",null,"Until then, take the Math Power Check on Dec 29 or Dec 31. Write the score in Big checks, and log every miss in the Mistake log."));
+    card.append(el("div",{class:"big"},el("button",{class:"btn",onclick:()=>go("checks")},"Go to Big checks")));
+  }else if(wi>14){
+    card.append(el("div",{class:"kicker"},"Plan complete"),el("h2",null,"You finished the 15 weeks"),el("p",null,"Review the Mistake log and get a good night of sleep before the test."));
+  }else{
+    const w=WEEKS[wi];const idx={1:0,2:1,4:2,6:3,0:3}[dow];
+    card.append(el("div",{class:"kicker"},names[dow]+" · Week "+w.n),el("h2",null,w.focus));
+    if(idx===undefined){
+      card.append(el("p",null,"Nothing extra today. Soccer, RSM and Science Olympiad are enough."),el("p",{class:"sub"},"Khan Academy this week: "+w.khan));
+    }else{
+      const done=!!wState(w.n).d[idx];
+      card.append(el("p",null,w.items[idx]),el("p",{class:"sub"},"Khan Academy: "+w.khan));
+      if(w.heads)card.append(el("div",{class:"heads"},el("b",null,"Heads up: "),w.heads));
+      const b=el("button",{class:done?"btn ghost":"btn",onclick:()=>toggle(w.n,idx,!done)},done?"Done. Undo?":"Mark this session done");
+      card.append(el("div",{class:"big"},b,el("span",{class:"chip "+(doneCount(w.n)===4?"good":"")},doneCount(w.n)+" of 4 this week")));
+    }
+  }
+  host.append(card);
+  const next=WEEKS.find(w=>doneCount(w.n)<4);
+  if(next&&wi>=0&&wi<=14&&next.n<WEEKS[wi].n)host.append(el("div",{class:"card"},el("b",null,"Catch up: "),"Week "+next.n+" still has "+(4-doneCount(next.n))+" session(s) left."));
+}
+
+/* ---------- paint (updates in place) ---------- */
+function paint(){
+  if(!ready)return;
+  let sessions=0,weeksDone=0;
+  const wi=currentWeek();
+  const bars=$("bars");
+  if(!bars.children.length)WEEKS.forEach(w=>{const b=el("div",{class:"bar",id:"bar"+w.n});for(let i=0;i<4;i++)b.append(el("i"));bars.append(b)});
+  WEEKS.forEach(w=>{
+    const s=wState(w.n);const n=s.d.filter(Boolean).length;sessions+=n;if(n===4)weeksDone++;
+    const bar=$("bar"+w.n);[...bar.children].forEach((c,i)=>c.className=s.d[i]?"on":"");bar.classList.toggle("now",wi===w.n-1);
+    const we=weekEls[w.n];we.d.classList.toggle("done",n===4);we.d.classList.toggle("now",wi===w.n-1);
+    if(wi===w.n-1&&!we.opened){we.d.open=true;we.opened=true}
+    const chip=$("wchip"+w.n);chip.textContent=n===4?"Done":n+" of 4";chip.className="chip "+(n===4?"good":"");
+    s.d.forEach((v,i)=>{const cb=$(`t${w.n}-${i}`);if(cb.checked!==!!v)cb.checked=!!v;$(`tl${w.n}-${i}`).classList.toggle("off",!!v)});
+    if(document.activeElement!==we.note&&we.note.value!==(s.n||""))we.note.value=s.n||"";
+  });
+  const pct=Math.round(sessions/60*100);
+  $("pct").textContent=pct+"%";$("arc").style.strokeDashoffset=String(314.16*(1-sessions/60));
+  $("sDone").textContent=sessions;$("wDone").textContent=weeksDone;$("mCount").textContent=mistakes.length;
+  CHECKS.forEach(c=>{
+    const s=checksState[c.id]||{};const a=$("cs-"+c.id),b=$("ct-"+c.id);
+    if(document.activeElement!==a)a.value=s.score==null?"":s.score;
+    if(document.activeElement!==b)b.value=s.total==null?(c.total==null?"":c.total):s.total;
+    const r=$("cres-"+c.id);r.textContent="";
+    if(s.score!=null){
+      const t=s.total!=null?s.total:c.total;let chip;
+      if(c.goal!=null&&t===c.total)chip=s.score>=c.goal?["good","Goal reached"]:["warn","Below goal. Spend next week on this topic."];
+      else if(t)chip=["", Math.round(s.score/t*100)+"%"];
+      else chip=["","Saved"];
+      r.append(el("span",{class:"chip "+chip[0]},chip[1]));
+    }
+  });
+  paintToday();paintMistakes();
+}
+function paintMistakes(){
+  const pat=$("mpat"),tb=$("mtable");pat.textContent="";tb.textContent="";
+  const reasons=["Careless slip","Set it up wrong","Did not know how"];
+  const tips={"Careless slip":"Slow down and check each step.","Set it up wrong":"Practice word problems.","Did not know how":"Go back to that Khan unit."};
+  pat.append(el("h2",null,"What my mistakes say"));
+  if(!mistakes.length){pat.append(el("p",{class:"sub"},"No mistakes logged yet. When one shows up, a pattern will show here."))}
+  else{const row=el("div",{class:"why"});reasons.forEach(r=>{const n=mistakes.filter(m=>m.why===r).length;row.append(el("span",{class:"chip "+(n&&n===Math.max(...reasons.map(x=>mistakes.filter(m=>m.why===x).length))?"warn":"")},r+": "+n))});pat.append(row);
+    const top=reasons.map(r=>[r,mistakes.filter(m=>m.why===r).length]).sort((a,b)=>b[1]-a[1])[0];pat.append(el("p",null,"Most common: "+top[0]+". "+tips[top[0]]))}
+  if(!mistakes.length){tb.append(el("div",{class:"empty"},"The log is empty."));return}
+  const t=el("table",null,el("thead",null,el("tr",null,...["Date","Problem","My answer","Right answer","Why",""].map(h=>el("th",null,h)))));
+  const body=el("tbody");
+  mistakes.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.ts||0)-(a.ts||0)).forEach(m=>{
+    body.append(el("tr",null,el("td",null,m.date||""),el("td",null,m.prob||""),el("td",null,m.mine||""),el("td",null,m.right||""),el("td",null,m.why||""),el("td",null,el("button",{class:"x","aria-label":"Delete this row",onclick:()=>{if(confirmDel===m.id){delMistake(m.id);confirmDel=null}else{confirmDel=m.id;paintMistakes()}}},confirmDel===m.id?"Sure?":"×"))));
+  });
+  t.append(body);tb.append(t);
+}
+let confirmDel=null;
+
+/* ---------- tabs ---------- */
+const TABS=["today","weeks","checks","mistakes","rules"];
+function go(t){location.hash=t}
+function showTab(){
+  let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
+  TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});
+  document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
+addEventListener("hashchange",showTab);
+
+$("m-date").valueAsDate=new Date();
+$("mform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const m={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("m-date").value,prob:$("m-prob").value.trim(),mine:$("m-mine").value.trim(),right:$("m-right").value.trim(),why:$("m-why").value,ts:Date.now()};
+  if(!m.prob)return;
+  addMistake(m);
+  ["m-prob","m-mine","m-right"].forEach(i=>$(i).value="");$("m-prob").focus();
+});
+
+$("copyp").addEventListener("click",async()=>{
+  let sessions=0,wd=0;WEEKS.forEach(w=>{const n=doneCount(w.n);sessions+=n;if(n===4)wd++});
+  const lines=["Algebra 1 mission progress ("+new Date().toLocaleDateString()+")","Sessions: "+sessions+" of 60","Weeks finished: "+wd+" of 15","Mistakes logged: "+mistakes.length];
+  CHECKS.forEach(c=>{const s=checksState[c.id]||{};if(s.score!=null)lines.push(c.name+": "+s.score+" of "+(s.total!=null?s.total:(c.total||"?")))});
+  const txt=lines.join("\n");const o=$("copied");o.hidden=false;o.textContent=txt;
+  try{await navigator.clipboard.writeText(txt);o.textContent=txt+"\n(Copied. Paste it in a message to a parent.)"}catch(e){o.textContent=txt+"\n(Select this text and copy it.)"}
+});
+buildWeeks();buildChecks();showTab();
+initStorage();
+</script>
+</body>
+</html>
