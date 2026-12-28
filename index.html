@@ -148,6 +148,21 @@ a.btn{text-decoration:none;display:inline-block}
 .rq{font:700 30px var(--display);margin:8px 0;font-variant-numeric:tabular-nums}.rin{max-width:200px;font-size:22px}
 @media (prefers-reduced-motion:reduce){.lanecar{transition:none}}
 .stage{border-radius:12px;overflow:hidden;background:#8fc4f0;min-height:180px}.stage canvas{display:block;width:100%}
+.stagecard{padding:0;overflow:hidden}.stagecard .stage{border-radius:0;min-height:260px}
+.heroov{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+.heroov button{pointer-events:auto}.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.tier{background:rgba(15,23,42,.72);color:#fff;border-radius:12px;padding:8px 14px;min-width:190px;backdrop-filter:blur(4px)}
+.tier .tn{font:800 20px var(--display);letter-spacing:.3px;text-transform:uppercase}.tier .tp{font-size:13px;opacity:.9;margin-top:1px}
+.tbar{height:6px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:7px;overflow:hidden}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8c00)}
+.pills{display:flex;gap:6px}.pill{border:1px solid rgba(255,255,255,.55);background:rgba(15,23,42,.6);color:#fff;border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;cursor:pointer}.pill[aria-pressed=true]{background:#fff;color:#14213d}
+.hbot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.startbig{background:#ffd23f;color:#14213d;border:0;border-radius:14px;padding:14px 34px;font:800 22px var(--display);cursor:pointer;box-shadow:0 6px 0 #c9971a,0 10px 24px rgba(0,0,0,.35);animation:pulse 1.8s ease-in-out infinite}
+.startbig:hover{transform:translateY(-1px)}.startbig:active{transform:translateY(3px);box-shadow:0 3px 0 #c9971a}
+@keyframes pulse{50%{box-shadow:0 6px 0 #c9971a,0 10px 34px rgba(255,210,63,.75)}}@media (prefers-reduced-motion:reduce){.startbig{animation:none}}
+.hint{background:rgba(15,23,42,.65);color:#fff;border-radius:99px;padding:4px 14px;font-size:12px;text-align:center}
+.racegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}.racegrid .card{margin:0}
+.howpts summary{cursor:pointer;font-weight:700}
+@media (max-width:560px){.startbig{font-size:18px;padding:11px 24px}.hint{display:none}}
 .stagewrap{position:relative}.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--display)}
 .hud .hb{position:absolute;background:rgba(15,23,42,.72);color:#fff;border-radius:10px;padding:6px 12px;font-weight:800;font-variant-numeric:tabular-nums}
 .hud .h1{left:10px;top:10px}.hud .h2{right:10px;top:10px;font-size:22px}.hud .h3{left:50%;top:10px;transform:translateX(-50%)}.hud .h4{left:10px;bottom:10px;font-size:13px;font-weight:600;max-width:70%}
@@ -938,7 +953,7 @@ function garageCard(){
     el("p",{class:"sub"},TIERS[t].d),el("div",null,el("b",null,p.toLocaleString()+" points")),
     el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})),
     el("p",{class:"sub"},nx?(nx.p-p)+" more points to "+nx.n+" ("+nx.d.replace(" unlocked.","")+")":"Top tier reached. You are a Legend."),sw,
-    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer, and 10 for every right time-trial answer plus a medal bonus. Driving laps earn 15 for every right gate, a 50 point lap bonus and 50 more for a perfect lap."));
+    el("span"));
 }
 const race={phase:"idle",items:[],i:0,right:0,wrong:[],t0:0,timer:null,res:null,lastOk:null};
 const RN=10,PEN=5;
@@ -984,7 +999,7 @@ function trialCard(){
     const m=trialStats();
     const go1=el("button",{class:"btn",type:"button"},"Start time trial");go1.addEventListener("click",raceStart);
     host.append(el("div",{class:"kicker"},"Time trial"),el("h3",null,"10-question sprint"),
-      el("p",{class:"sub"},"10 questions from the topics I have reached, mixed up. Use scratch paper, no calculator. Each wrong answer adds "+PEN+" seconds. 10 right is gold, 9 silver, 8 bronze. Every right answer earns 10 car points, plus a medal bonus of 30, 20 or 10. Trials can earn up to "+TRIAL_CAP+" points a day."),
+      el("p",{class:"sub"},"10 mixed questions against the clock. Each miss adds "+PEN+" seconds. 10 right is gold, 9 silver, 8 bronze."),
       el("div",{class:"big"},go1,el("span",{class:"chip"},m.best!=null?"Best time "+fmtT2(m.best):"No best time yet"),el("span",{class:"chip"},"🥇 "+(m.gold||0)+"  🥈 "+(m.silver||0)+"  🥉 "+(m.bronze||0))));
     return host;
   }
@@ -1035,7 +1050,7 @@ function drvToast(msg){const h=hudEl();if(!h)return;let t=h.querySelector(".toas
 function driveStart(){
   if(!(window.Race3D&&Race3D.ok))return;
   Object.assign(drv,{on:true,q:drvMakeQs(),cur:null,right:0,streak:0,maxStreak:0,pts:0,wrong:[],done:false,res:null});
-  const h=hudEl();h.textContent="";h.style.display="block";
+  const h=hudEl();h.textContent="";h.style.display="block";stageEl._ov.style.display="none";
   h.append(el("div",{class:"hb h1",id:"hud-g"},"Gate 1 of "+GATES),el("div",{class:"hb h3",id:"hud-t"},"0:00"),el("div",{class:"hb h2",id:"hud-s"},"0 km/h"),
     el("div",{class:"hb h4",id:"hud-h"},"Arrow keys or W A S D: ↑ gas, ↓ brake, ← → steer. Stay on the track. At each gate the car stops and a math question pops up. Esc to quit."));
   Race3D.setMode("showroom");Race3D.setActive(true);
@@ -1044,7 +1059,7 @@ function driveStart(){
 }
 function driveExit(){
   drv.on=false;clearTimeout(drv.toastT);if(window.Race3D)Race3D.stopPlay();
-  const h=hudEl();if(h){h.textContent="";h.style.display="none"}
+  const h=hudEl();if(h){h.textContent="";h.style.display="none"}if(stageEl)stageEl._ov.style.display="";
   if(stageEl)stageEl._btns.forEach(b=>b.disabled=false);
   if(location.hash==="#race"||!location.hash)renderRace();
 }
@@ -1097,16 +1112,32 @@ function snapImg(color,tier,w){
 function stageCard(){
   if(!(window.Race3D&&Race3D.ok))return null;
   if(!stageEl){
-    const view=el("div",{class:"stage",id:"stage3d"}),hud=el("div",{class:"hud",style:"display:none"}),wrap=el("div",{class:"stagewrap"},view,hud);
-    const b1=el("button",{class:"btn ghost",type:"button","aria-pressed":"true"},"Garage view"),b2=el("button",{class:"btn ghost",type:"button","aria-pressed":"false"},"Drive view");
+    const view=el("div",{class:"stage",id:"stage3d"}),hud=el("div",{class:"hud",style:"display:none"});
+    const b1=el("button",{class:"pill",type:"button","aria-pressed":"true"},"Showroom"),b2=el("button",{class:"pill",type:"button","aria-pressed":"false"},"Chase cam");
     const setM=m=>{Race3D.setMode(m);b1.setAttribute("aria-pressed",String(m==="showroom"));b2.setAttribute("aria-pressed",String(m==="drive"))};
     b1.addEventListener("click",()=>setM("showroom"));b2.addEventListener("click",()=>setM("drive"));
-    const b3=el("button",{class:"btn",type:"button"},"🏎️ Drive it myself");b3.addEventListener("click",()=>{driveStart()});
-    stageEl=el("div",{class:"card stagecard"},el("div",{class:"kicker"},"Live 3D view"),wrap,el("div",{class:"big no-print"},b3,b1,b2),el("div",null,drvBadges()),
-      el("p",{class:"sub"},"Drive it myself: steer with the arrow keys or W A S D, stop at 10 math gates, and earn points for every right answer (up to "+DRIVE_CAP+" a day). Garage view shows my car where I am on the track. Drive view is a chase camera. The see-through ghost is the pace car, shown as far ahead of or behind me as I really am on the schedule."));
-    stageEl._view=view;stageEl._hud=hud;stageEl._btns=[b1,b2,b3];
+    const b3=el("button",{class:"startbig",type:"button"},"\u25B6  Start driving");b3.addEventListener("click",()=>{driveStart()});
+    const tn=el("div",{class:"tn"}),tp=el("div",{class:"tp"}),tb=el("i"),tbar=el("div",{class:"tbar","aria-hidden":"true"},tb);
+    const ov=el("div",{class:"heroov"},el("div",{class:"hrow"},el("div",{class:"tier"},tn,tp,tbar),el("div",{class:"pills"},b1,b2)),el("div",{class:"hbot"},b3,el("div",{class:"hint"},"Arrow keys or W A S D to steer \u00B7 stop at 10 math gates \u00B7 right answers earn points")));
+    stageEl=el("div",{class:"card stagecard"},el("div",{class:"stagewrap"},view,hud,ov));
+    stageEl._view=view;stageEl._hud=hud;stageEl._ov=ov;stageEl._btns=[b1,b2,b3];stageEl._tn=tn;stageEl._tp=tp;stageEl._tb=tb;
   }
+  const p=racePoints(),t=tierOf(p),nx=TIERS[t+1];
+  stageEl._tn.textContent=TIERS[t].n;stageEl._tp.textContent=p.toLocaleString()+" pts"+(nx?" \u00B7 "+(nx.p-p)+" to "+nx.n:" \u00B7 top tier");
+  stageEl._tb.style.width=(nx?Math.round((p-TIERS[t].p)/(nx.p-TIERS[t].p)*100):100)+"%";
   return stageEl;
+}
+function driveTile(){
+  const d=driveStats(),day=localDay(),today=d.daily&&d.daily.d===day?d.daily.pts:0;
+  return el("div",{class:"card"},el("div",{class:"kicker"},"Drive a lap"),el("h3",null,"10 math gates"),
+    el("p",{class:"sub"},"Drive the lap yourself. The car stops at each gate for one question. +"+GATE_PTS+" for a right answer, +50 for finishing, +50 more for a perfect lap."),
+    el("div",null,el("span",{class:"chip"},"Laps "+(d.laps||0)),el("span",{class:"chip"},"Perfect "+(d.perfect||0)),el("span",{class:"chip"},d.bestLap!=null?"Best "+fmtT2(d.bestLap*1000):"No best lap yet")),
+    drvBadges(),el("p",{class:"sub"},"Today: "+today+" of "+DRIVE_CAP+" driving points."));
+}
+function pointsHelp(){
+  return el("details",{class:"card howpts"},el("summary",null,"How car points work"),
+    el("p",{class:"sub"},"100 for every finished day. 5 for every right worksheet answer. 10 for every right benchmark answer. Time trial: 10 per right answer plus a gold, silver or bronze bonus, up to "+TRIAL_CAP+" a day. Driving: "+GATE_PTS+" per right gate, 50 for finishing a lap, 50 more for a perfect lap, up to "+DRIVE_CAP+" a day."),
+    el("p",{class:"sub"},"The grey see-through car on the season map is the pace car. It drives at the suggested pace, so you can see if you are ahead or behind."));
 }
 function mount3d(){
   if(!(window.Race3D&&Race3D.ok))return;
@@ -1120,7 +1151,7 @@ function renderRace(){
   const host=$("tab-race");if(!host)return;host.textContent="";
   if(race.phase==="run"){if(window.Race3D)Race3D.setActive(false);host.append(trialCard());return}
   const sc=stageCard();if(sc)host.append(sc);
-  host.append(trackCard(),garageCard(),trialCard());
+  host.append(el("div",{class:"racegrid"},driveTile(),trialCard(),garageCard()),trackCard(),pointsHelp());
   mount3d();
 }
 function paintRaceIdle(){if(race.phase!=="run")renderRace()}

@@ -162,7 +162,7 @@ function rebuildCars(){
   carGhost.scale.setScalar(1);scene.add(carMe,carGhost);
 }
 function put(car,f,lateral){const {p,tg,yaw}=trackAt(f);const n=new THREE.Vector3(-tg.z,0,tg.x);car.position.copy(p).addScaledVector(n,lateral||0);car.rotation.y=yaw-Math.PI/2;return {p,tg,yaw}}
-function resize(){if(!container||!renderer)return;const w=Math.max(200,container.clientWidth),h=Math.round(w*(w<520?.8:.5));renderer.setSize(w,h,false);renderer.domElement.style.width="100%";renderer.domElement.style.height=h+"px";camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){if(!container||!renderer)return;const w=Math.max(200,container.clientWidth),h=Math.min(520,Math.round(w*(w<520?.9:.5625)));renderer.setSize(w,h,false);renderer.domElement.style.width="100%";renderer.domElement.style.height=h+"px";camera.aspect=w/h;camera.updateProjectionMatrix()}
 
 /* ---------- play mode: drive the car yourself, stop at math gates ---------- */
 const play={on:false,p:0,d:0,v:0,steer:0,N:10,next:0,paused:false,finished:false,t:0,cb:null,keys:{},boost:0,shake:0,hudT:0,gates:[],pulse:[]};
@@ -255,7 +255,7 @@ function frame(now){
   }else{
     carGhost.visible=true;if(camera.fov!==42){camera.fov=42;camera.updateProjectionMatrix()}
     orbit+=dt*.35;const a=put(carMe,f,-2.2);put(carGhost,fx,2.4);
-    const r=6.2,cp=a.p.clone().add(new THREE.Vector3(Math.cos(orbit)*r,1.5+Math.sin(orbit*.7)*.4,Math.sin(orbit)*r));
+    const r=7.4,cp=a.p.clone().add(new THREE.Vector3(Math.cos(orbit)*r,2.1+Math.sin(orbit*.7)*.4,Math.sin(orbit)*r));
     camera.position.lerp(cp,.2);lookAt.copy(a.p).add(new THREE.Vector3(0,.7,0));camera.lookAt(lookAt);
     sun.position.copy(a.p).add(new THREE.Vector3(40,70,25));sun.target.position.copy(a.p);
   }
