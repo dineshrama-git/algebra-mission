@@ -229,7 +229,7 @@ function setSave(cls,txt){const s=$("save");s.className="save "+(cls||"");s.text
 
 
 /* ---------- sync to the parent Google Sheet (last writer wins) ---------- */
-const SYNC_URL="";
+const SYNC_URL="https://script.google.com/macros/s/AKfycbyp0l49Ayhkkba9NmBqZBZzNGA9_Mj_jx-29yZy3TYRWX-brZemnlZekUGpd9vzb9__QQ/exec";
 const SYNC_TOKEN="17d113288b230c888de6df2a";
 let syncTimer=null,syncDirty=false,syncing=false,syncState="off";
 const readAtt=()=>{try{return JSON.parse(localStorage.getItem("aarav-alg1-attempts")||"{}")}catch(e){return {}}};
