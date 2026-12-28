@@ -147,6 +147,9 @@ a.btn{text-decoration:none;display:inline-block}
 .lanecar{position:absolute;top:6px;height:44px;width:70px;transition:left .35s ease}.laneflag{position:absolute;right:8px;top:12px;font-size:26px}
 .rq{font:700 30px var(--display);margin:8px 0;font-variant-numeric:tabular-nums}.rin{max-width:200px;font-size:22px}
 @media (prefers-reduced-motion:reduce){.lanecar{transition:none}}
+.stage{border-radius:12px;overflow:hidden;background:#8fc4f0;min-height:180px}.stage canvas{display:block;width:100%}
+.carimg{max-width:100%;height:auto}.lanecar.carimg{width:90px;height:45px}
+[aria-pressed="true"].btn{background:var(--ink);color:var(--bg)}
 </style>
 
 <header>
@@ -220,6 +223,7 @@ a.btn{text-decoration:none;display:inline-block}
 </section>
 </div>
 
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 const KURL={"Arithmetic": "https://www.khanacademy.org/math/arithmetic", "Pre-algebra": "https://www.khanacademy.org/math/pre-algebra", "7th grade math (IM)": "https://www.khanacademy.org/math/7th-grade-illustrative-math", "8th grade math (IM)": "https://www.khanacademy.org/math/8th-grade-illustrative-math", "Algebra 1": "https://www.khanacademy.org/math/algebra"};
 function khanBlock(groups,label){
@@ -492,7 +496,7 @@ const TABS=["today","weeks","checks","bench","race","mistakes","worksheet","rule
 function go(t){location.hash=t}
 function showTab(){
   let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
-  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();if(t==="race")paintRaceIdle();
+  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();if(t==="race")paintRaceIdle();if(window.Race3D)Race3D.setActive(t==="race"&&race.phase!=="run");
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
@@ -916,7 +920,7 @@ function garageCard(){
   const sw=el("div",{class:"swatches",role:"group","aria-label":"Car color"});
   CAR_COLORS.forEach(c=>{const b=el("button",{type:"button",class:"sw"+(c===raceSave.color?" on":""),style:"background:"+c,"aria-label":"Paint the car "+c});b.addEventListener("click",()=>{raceSave.color=c;saveRace();renderRace()});sw.append(b)});
   const pct=nx?Math.round((p-TIERS[t].p)/(nx.p-TIERS[t].p)*100):100;
-  return el("div",{class:"card"},el("div",{class:"kicker"},"Garage"),el("h3",null,TIERS[t].n),el("div",{class:"carbox"},carSvg(raceSave.color,t,220)),
+  return el("div",{class:"card"},el("div",{class:"kicker"},"Garage"),el("h3",null,TIERS[t].n),(window.Race3D&&Race3D.ok)?"":el("div",{class:"carbox"},carSvg(raceSave.color,t,220)),
     el("p",{class:"sub"},TIERS[t].d),el("div",null,el("b",null,p.toLocaleString()+" points")),
     el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})),
     el("p",{class:"sub"},nx?(nx.p-p)+" more points to "+nx.n+" ("+nx.d.replace(" unlocked.","")+")":"Top tier reached. You are a Legend."),sw,
@@ -958,7 +962,7 @@ function trialCard(){
   }
   if(race.phase==="run"){
     const it=race.items[race.i];
-    const lane=el("div",{class:"lane","aria-hidden":"true"});const car=carSvg(raceSave.color,tierOf(racePoints()),70);car.setAttribute("class","lanecar");car.style.left="calc("+(race.i/RN*100)+"% - "+(race.i/RN*70)+"px)";lane.append(car,el("span",{class:"laneflag"},"🏁"));
+    const lane=el("div",{class:"lane","aria-hidden":"true"});const tr=tierOf(racePoints());const car=snapImg(raceSave.color,tr,90)||carSvg(raceSave.color,tr,70);car.setAttribute("class","lanecar");car.style.left="calc("+(race.i/RN*100)+"% - "+(race.i/RN*70)+"px)";lane.append(car,el("span",{class:"laneflag"},"🏁"));
     const inp=el("input",{class:"ws-in rin",type:"text",inputmode:"text",autocomplete:"off","aria-label":"My answer",id:"rin"});
     const sub=el("button",{class:"btn",type:"button"},"Go");
     const go1=()=>{raceAnswer(inp.value)};
@@ -982,16 +986,46 @@ function trialCard(){
   });
   host.append(el("div",{class:"big"},again,done1));return host;
 }
+
+let stageEl=null,snapCache={};
+function snapImg(color,tier,w){
+  if(!(window.Race3D&&Race3D.ok))return null;
+  const k=color+tier+w;if(!snapCache[k]){try{snapCache[k]=Race3D.snapshot(color,tier,w*2,w)||"x"}catch(e){snapCache[k]="x"}}
+  if(snapCache[k]==="x")return null;
+  return el("img",{src:snapCache[k],alt:"My race car",width:String(w),height:String(Math.round(w/2)),class:"carimg"});
+}
+function stageCard(){
+  if(!(window.Race3D&&Race3D.ok))return null;
+  if(!stageEl){
+    const view=el("div",{class:"stage",id:"stage3d"});
+    const b1=el("button",{class:"btn ghost",type:"button","aria-pressed":"true"},"Garage view"),b2=el("button",{class:"btn ghost",type:"button","aria-pressed":"false"},"Drive view");
+    const setM=m=>{Race3D.setMode(m);b1.setAttribute("aria-pressed",String(m==="showroom"));b2.setAttribute("aria-pressed",String(m==="drive"))};
+    b1.addEventListener("click",()=>setM("showroom"));b2.addEventListener("click",()=>setM("drive"));
+    stageEl=el("div",{class:"card stagecard"},el("div",{class:"kicker"},"Live 3D view"),view,el("div",{class:"big no-print"},b1,b2),
+      el("p",{class:"sub"},"Garage view shows my car where I am on the track. Drive view is a chase camera. The see-through ghost is the pace car, shown as far ahead of or behind me as I really am on the schedule."));
+    stageEl._view=view;
+  }
+  return stageEl;
+}
+function mount3d(){
+  if(!(window.Race3D&&Race3D.ok))return;
+  const done=WEEKS.reduce((a,w)=>a+doneCount(w.n),0);
+  Race3D.set({color:raceSave.color,tier:tierOf(racePoints()),done,ex:expectedDays(),nd:ND});
+  if(stageEl&&stageEl.isConnected){Race3D.mount(stageEl._view);Race3D.setActive(true)}
+}
+addEventListener("race3d-ready",()=>{try{if(!$("tab-race").hidden)renderRace();paintToday()}catch(e){}});
 function renderRace(){
   const host=$("tab-race");if(!host)return;host.textContent="";
-  if(race.phase==="run"){host.append(trialCard());return}
+  if(race.phase==="run"){if(window.Race3D)Race3D.setActive(false);host.append(trialCard());return}
+  const sc=stageCard();if(sc)host.append(sc);
   host.append(trackCard(),garageCard(),trialCard());
+  mount3d();
 }
 function paintRaceIdle(){if(race.phase!=="run")renderRace()}
 function raceMini(){
   const p=racePoints(),t=tierOf(p),done=WEEKS.reduce((a,w)=>a+doneCount(w.n),0),d=done-expectedDays();
   const b=el("button",{class:"btn ghost",type:"button"},"Open the race track");b.addEventListener("click",()=>go("race"));
-  return el("div",{class:"card racemini"},carSvg(raceSave.color,t,90),el("div",null,el("b",null,TIERS[t].n+" · "+p.toLocaleString()+" points"),el("div",{class:"sub"},d>0?"Leading the pace car by "+d+" day"+(d>1?"s":""):d===0?"Neck and neck with the pace car":"Pace car is "+(-d)+" day"+(d<-1?"s":"")+" ahead")),b);
+  return el("div",{class:"card racemini"},snapImg(raceSave.color,t,140)||carSvg(raceSave.color,t,90),el("div",null,el("b",null,TIERS[t].n+" · "+p.toLocaleString()+" points"),el("div",{class:"sub"},d>0?"Leading the pace car by "+d+" day"+(d>1?"s":""):d===0?"Neck and neck with the pace car":"Pace car is "+(-d)+" day"+(d<-1?"s":"")+" ahead")),b);
 }
 
 $("m-date").valueAsDate=new Date();
@@ -1013,5 +1047,6 @@ $("copyp").addEventListener("click",async()=>{
 buildWeeks();buildChecks();showTab();
 initStorage();
 </script>
+<script type="module" src="./race3d.js"></script>
 </body>
 </html>
