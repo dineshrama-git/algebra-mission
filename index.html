@@ -855,6 +855,7 @@ function racePoints(){
   let p=0;
   WEEKS.forEach(w=>{const s=wState(w.n);p+=doneCount(w.n)*100;const x=s.s||{};if(x.tue)p+=x.tue[0]*5;if(x.wknd)p+=x.wknd[0]*5});
   BM.forEach(b=>{const c=checksState["b"+b.k];if(c&&c.score)p+=c.score*10});
+  p+=(checksState.trial&&checksState.trial.pts)||0;
   return p;
 }
 function tierOf(p){let t=0;TIERS.forEach((x,i)=>{if(p>=x.p)t=i});return t}
@@ -924,7 +925,7 @@ function garageCard(){
     el("p",{class:"sub"},TIERS[t].d),el("div",null,el("b",null,p.toLocaleString()+" points")),
     el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})),
     el("p",{class:"sub"},nx?(nx.p-p)+" more points to "+nx.n+" ("+nx.d.replace(" unlocked.","")+")":"Top tier reached. You are a Legend."),sw,
-    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer."));
+    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer, and 10 for every right time-trial answer plus a medal bonus."));
 }
 const race={phase:"idle",items:[],i:0,right:0,wrong:[],t0:0,timer:null,res:null,lastOk:null};
 const RN=10,PEN=5;
@@ -943,21 +944,35 @@ function raceAnswer(val){
   if(race.i>=RN)return raceFinish();
   renderRace();
 }
+const TRIAL_CAP=400;
+const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function trialStats(){
+  const t=checksState.trial;
+  if(t)return t;
+  const m=raceSave.medals||{};
+  return {pts:0,runs:0,best:raceSave.best==null?null:raceSave.best,gold:m.gold||0,silver:m.silver||0,bronze:m.bronze||0,daily:{d:"",pts:0}};
+}
 function raceFinish(){
   clearInterval(race.timer);const raw=Date.now()-race.t0,total=raw+race.wrong.length*PEN*1000;
   const medal=race.right===RN?"gold":race.right===RN-1?"silver":race.right>=RN-2?"bronze":null;
-  if(medal)raceSave.medals[medal]=(raceSave.medals[medal]||0)+1;
-  let pb=false;if(race.right>=RN-2&&(raceSave.best==null||total<raceSave.best)){raceSave.best=total;pb=true}
-  saveRace();race.res={raw,total,medal,pb};race.phase="done";renderRace();
+  const t=Object.assign({},trialStats()),day=localDay(),tierBefore=tierOf(racePoints());
+  const earned=race.right*10+(medal==="gold"?30:medal==="silver"?20:medal==="bronze"?10:0);
+  const dp=t.daily&&t.daily.d===day?t.daily.pts:0,award=Math.max(0,Math.min(earned,TRIAL_CAP-dp));
+  t.pts=(t.pts||0)+award;t.runs=(t.runs||0)+1;t.daily={d:day,pts:dp+award};
+  if(medal)t[medal]=(t[medal]||0)+1;
+  let pb=false;if(race.right>=RN-2&&(t.best==null||total<t.best)){t.best=total;pb=true}
+  checksState.trial=t;writeCheck("trial");
+  const tierAfter=tierOf(racePoints());
+  race.res={raw,total,medal,pb,earned,award,capped:award<earned,up:tierAfter>tierBefore?TIERS[tierAfter].n:null};race.phase="done";renderRace();
 }
 function trialCard(){
   const host=el("div",{class:"card"});
   if(race.phase==="idle"){
-    const m=raceSave.medals||{};
+    const m=trialStats();
     const go1=el("button",{class:"btn",type:"button"},"Start time trial");go1.addEventListener("click",raceStart);
     host.append(el("div",{class:"kicker"},"Time trial"),el("h3",null,"10-question sprint"),
-      el("p",{class:"sub"},"10 questions from the topics I have reached, mixed up. Use scratch paper, no calculator. Each wrong answer adds "+PEN+" seconds. 10 right is gold, 9 silver, 8 bronze."),
-      el("div",{class:"big"},go1,el("span",{class:"chip"},raceSave.best!=null?"Best time "+fmtT2(raceSave.best):"No best time yet"),el("span",{class:"chip"},"🥇 "+(m.gold||0)+"  🥈 "+(m.silver||0)+"  🥉 "+(m.bronze||0))));
+      el("p",{class:"sub"},"10 questions from the topics I have reached, mixed up. Use scratch paper, no calculator. Each wrong answer adds "+PEN+" seconds. 10 right is gold, 9 silver, 8 bronze. Every right answer earns 10 car points, plus a medal bonus of 30, 20 or 10. Trials can earn up to "+TRIAL_CAP+" points a day."),
+      el("div",{class:"big"},go1,el("span",{class:"chip"},m.best!=null?"Best time "+fmtT2(m.best):"No best time yet"),el("span",{class:"chip"},"🥇 "+(m.gold||0)+"  🥈 "+(m.silver||0)+"  🥉 "+(m.bronze||0))));
     return host;
   }
   if(race.phase==="run"){
@@ -978,6 +993,7 @@ function trialCard(){
   const done1=el("button",{class:"btn ghost",type:"button"},"Back to the garage");done1.addEventListener("click",()=>{race.phase="idle";renderRace()});
   host.append(el("div",{class:"kicker"},"Finish line"),el("h3",null,(r.medal==="gold"?"🥇 Gold! ":r.medal==="silver"?"🥈 Silver! ":r.medal==="bronze"?"🥉 Bronze! ":"")+race.right+" of "+RN+" right"),
     el("p",null,"Time "+fmtT2(r.raw)+(race.wrong.length?" + "+race.wrong.length*PEN+" s penalty = "+fmtT2(r.total):"")+(r.pb?" · New best time!":"")),
+    el("p",null,el("span",{class:"chip good"},"+"+r.award+" car points"),r.capped?el("span",{class:"sub"}," (daily trial limit of "+TRIAL_CAP+" reached, "+(r.earned-r.award)+" not counted)"):"",r.up?el("span",{class:"chip warn",style:"margin-left:6px"},"Upgrade unlocked: "+r.up+"!"):""),
     el("p",{class:"sub"},r.medal?"Nice driving.":"No medal this time. Look at the misses and race again."));
   race.wrong.forEach(w=>{
     const add=el("button",{class:"mini",type:"button"},"Add to mistake log");
