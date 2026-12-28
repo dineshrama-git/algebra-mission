@@ -1082,7 +1082,7 @@ function drvAsk(k){
     else{drv.streak=0;drv.wrong.push({q:it.q,mine:val.trim(),right:it.a.show});box.textContent="";const cont=el("button",{class:"btn",type:"button"},k===GATES-1?"Finish":"Keep driving");cont.addEventListener("click",()=>{box.remove();Race3D.resolveGate(false)});
       box.append(el("div",{class:"kicker"},"Not quite"),el("div",{class:"rq"},it.q+" = "+it.a.show),el("div",{class:"sub"},"Your answer: "+val.trim()+". I can add this to my mistake log after the lap."),el("div",{class:"big"},cont));setTimeout(()=>cont.focus(),0)}
   };
-  go1.addEventListener("click",submit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}e.stopPropagation()});
+  go1.addEventListener("click",submit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}if(e.key!=="Escape")e.stopPropagation()});
   h.append(box);setTimeout(()=>inp.focus(),0);
 }
 function drvFinish(t){
