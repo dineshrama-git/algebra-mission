@@ -148,6 +148,15 @@ a.btn{text-decoration:none;display:inline-block}
 .rq{font:700 30px var(--display);margin:8px 0;font-variant-numeric:tabular-nums}.rin{max-width:200px;font-size:22px}
 @media (prefers-reduced-motion:reduce){.lanecar{transition:none}}
 .stage{border-radius:12px;overflow:hidden;background:#8fc4f0;min-height:180px}.stage canvas{display:block;width:100%}
+.stagewrap{position:relative}.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--display)}
+.hud .hb{position:absolute;background:rgba(15,23,42,.72);color:#fff;border-radius:10px;padding:6px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+.hud .h1{left:10px;top:10px}.hud .h2{right:10px;top:10px;font-size:22px}.hud .h3{left:50%;top:10px;transform:translateX(-50%)}.hud .h4{left:10px;bottom:10px;font-size:13px;font-weight:600;max-width:70%}
+.hud .toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#ffd23f;color:#14213d;border-radius:14px;padding:10px 18px;font:800 22px var(--display);box-shadow:0 6px 20px rgba(0,0,0,.35);transition:opacity .4s}
+.gateq{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:min(92%,420px);background:#fff;color:#14213d;border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45);pointer-events:auto}
+.gateq .rq{font-size:34px;margin:6px 0 10px}.gateq .big{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gateq .rin{max-width:170px}
+.drvres{position:absolute;inset:0;background:rgba(15,23,42,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;pointer-events:auto}
+.drvres h3{margin:0;font:800 28px var(--display)}.drvres .btn{margin:2px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--good-bg);border:1px solid var(--good);font-size:13px;margin:2px 4px 2px 0}.badge.off{background:transparent;border-color:var(--line);color:var(--muted);filter:grayscale(1)}
 .carimg{max-width:100%;height:auto}.lanecar.carimg{width:90px;height:45px}
 [aria-pressed="true"].btn{background:var(--ink);color:var(--bg)}
 </style>
@@ -499,6 +508,7 @@ const TABS=["today","weeks","checks","bench","race","mistakes","worksheet","rule
 function go(t){location.hash=t}
 function showTab(){
   let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
+  if(t!=="race"&&drv.on)driveExit();
   if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();if(t==="race")paintRaceIdle();if(window.Race3D)Race3D.setActive(t==="race"&&race.phase!=="run");
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
@@ -858,7 +868,7 @@ function racePoints(){
   let p=0;
   WEEKS.forEach(w=>{const s=wState(w.n);p+=doneCount(w.n)*100;const x=s.s||{};if(x.tue)p+=x.tue[0]*5;if(x.wknd)p+=x.wknd[0]*5});
   BM.forEach(b=>{const c=checksState["b"+b.k];if(c&&c.score)p+=c.score*10});
-  p+=(checksState.trial&&checksState.trial.pts)||0;
+  p+=(checksState.trial&&checksState.trial.pts)||0;p+=(checksState.drive&&checksState.drive.pts)||0;
   return p;
 }
 function tierOf(p){let t=0;TIERS.forEach((x,i)=>{if(p>=x.p)t=i});return t}
@@ -928,7 +938,7 @@ function garageCard(){
     el("p",{class:"sub"},TIERS[t].d),el("div",null,el("b",null,p.toLocaleString()+" points")),
     el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})),
     el("p",{class:"sub"},nx?(nx.p-p)+" more points to "+nx.n+" ("+nx.d.replace(" unlocked.","")+")":"Top tier reached. You are a Legend."),sw,
-    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer, and 10 for every right time-trial answer plus a medal bonus."));
+    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer, and 10 for every right time-trial answer plus a medal bonus. Driving laps earn 15 for every right gate, a 50 point lap bonus and 50 more for a perfect lap."));
 }
 const race={phase:"idle",items:[],i:0,right:0,wrong:[],t0:0,timer:null,res:null,lastOk:null};
 const RN=10,PEN=5;
@@ -1006,6 +1016,77 @@ function trialCard(){
   host.append(el("div",{class:"big"},again,done1));return host;
 }
 
+
+/* ---------- Play mode: drive the car, stop at math gates ---------- */
+const DRIVE_CAP=300,GATES=10,GATE_PTS=15;
+const drv={on:false,q:[],cur:null,right:0,streak:0,maxStreak:0,pts:0,wrong:[],done:false,res:null,toastT:0};
+function driveStats(){const d=checksState.drive;return d?d:{pts:0,laps:0,perfect:0,bestLap:null,streak:0,daily:{d:"",pts:0}}}
+function drvBadges(){
+  const d=driveStats(),b=[["First lap",d.laps>=1],["Perfect lap",d.perfect>=1],["5 laps",d.laps>=5],["3 perfect laps",d.perfect>=3],["10 in a row",(d.streak||0)>=10]];
+  return el("div",{style:"margin:6px 0"},...b.map(x=>el("span",{class:"badge"+(x[1]?"":" off"),title:x[1]?"Earned":"Not yet"},(x[1]?"★ ":"")+x[0])));
+}
+function drvMakeQs(){
+  const top=Math.min(17,curTopic()+1);R=rng(Date.now()%1e9);const seen=new Set(),out=[];
+  for(let i=0;i<GATES;i++){const lo=Math.max(1,Math.round(1+(top-1)*(i/GATES)*.6)),hi=Math.min(top,Math.max(lo,Math.round(top*(.5+.5*(i+1)/GATES))));let it,t=0;do{it=GEN[ri(lo,Math.max(lo,hi))]();t++}while(seen.has(it.q)&&t<10);seen.add(it.q);out.push(it)}
+  return out;
+}
+function hudEl(){return stageEl&&stageEl._hud}
+function drvToast(msg){const h=hudEl();if(!h)return;let t=h.querySelector(".toast");if(!t){t=el("div",{class:"toast"});h.append(t)}t.textContent=msg;t.style.opacity="1";clearTimeout(drv.toastT);drv.toastT=setTimeout(()=>{t.style.opacity="0"},1800)}
+function driveStart(){
+  if(!(window.Race3D&&Race3D.ok))return;
+  Object.assign(drv,{on:true,q:drvMakeQs(),cur:null,right:0,streak:0,maxStreak:0,pts:0,wrong:[],done:false,res:null});
+  const h=hudEl();h.textContent="";h.style.display="block";
+  h.append(el("div",{class:"hb h1",id:"hud-g"},"Gate 1 of "+GATES),el("div",{class:"hb h3",id:"hud-t"},"0:00"),el("div",{class:"hb h2",id:"hud-s"},"0 km/h"),
+    el("div",{class:"hb h4",id:"hud-h"},"Arrow keys or W A S D: ↑ gas, ↓ brake, ← → steer. Stay on the track. At each gate the car stops and a math question pops up. Esc to quit."));
+  Race3D.setMode("showroom");Race3D.setActive(true);
+  if(!Race3D.startPlay(GATES,drvEvent)){driveExit();return}
+  stageEl._btns.forEach(b=>b.disabled=true);stageEl._view.setAttribute("tabindex","-1");
+}
+function driveExit(){
+  drv.on=false;clearTimeout(drv.toastT);if(window.Race3D)Race3D.stopPlay();
+  const h=hudEl();if(h){h.textContent="";h.style.display="none"}
+  if(stageEl)stageEl._btns.forEach(b=>b.disabled=false);
+  if(location.hash==="#race"||!location.hash)renderRace();
+}
+function drvEvent(e){
+  if(!drv.on)return;
+  if(e.type==="exit")return driveExit();
+  if(e.type==="hud"){const g=$("hud-g"),t=$("hud-t"),s=$("hud-s");if(g)g.textContent="Gate "+Math.min(GATES,e.next+1)+" of "+GATES+" · "+drv.pts+" pts";if(t)t.textContent=fmtT2(e.t*1000);if(s){s.textContent=e.kmh+" km/h";s.style.color=e.off?"#ffd23f":"#fff"}const hh=$("hud-h");if(hh&&e.t>6)hh.style.display="none";return}
+  if(e.type==="gate"){drv.cur=drv.q[e.k];drvAsk(e.k);return}
+  if(e.type==="finish"){drvFinish(e.t)}
+}
+function drvAsk(k){
+  const h=hudEl(),it=drv.cur;
+  const inp=el("input",{class:"ws-in rin",type:"text",autocomplete:"off","aria-label":"My answer",id:"gin"});
+  const go1=el("button",{class:"btn",type:"button"},"Go");
+  const box=el("div",{class:"gateq",id:"gateq"},el("div",{class:"kicker"},"Gate "+(k+1)+" of "+GATES+(k===GATES-1?" · final gate":"")),el("div",{class:"rq"},it.q),el("div",{class:"big"},inp,go1),el("div",{class:"sub",style:"margin-top:6px"},"No calculator. Right answer: +"+GATE_PTS+" points and a speed boost."));
+  const submit=()=>{
+    const val=inp.value;if(!val.trim())return;
+    const ok=isRight(it.a,val);
+    if(ok){drv.right++;drv.streak++;drv.maxStreak=Math.max(drv.maxStreak,drv.streak);const bonus=drv.streak>=3?5:0;drv.pts+=GATE_PTS+bonus;box.remove();drvToast(drv.streak>=3?"🔥 Streak x"+drv.streak+"! +"+(GATE_PTS+bonus):"Nice! +"+GATE_PTS);if(k===Math.floor(GATES/2)-1)setTimeout(()=>drvToast("Halfway there!"),1900);Race3D.resolveGate(true)}
+    else{drv.streak=0;drv.wrong.push({q:it.q,mine:val.trim(),right:it.a.show});box.textContent="";const cont=el("button",{class:"btn",type:"button"},k===GATES-1?"Finish":"Keep driving");cont.addEventListener("click",()=>{box.remove();Race3D.resolveGate(false)});
+      box.append(el("div",{class:"kicker"},"Not quite"),el("div",{class:"rq"},it.q+" = "+it.a.show),el("div",{class:"sub"},"Your answer: "+val.trim()+". I can add this to my mistake log after the lap."),el("div",{class:"big"},cont));setTimeout(()=>cont.focus(),0)}
+  };
+  go1.addEventListener("click",submit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}e.stopPropagation()});
+  h.append(box);setTimeout(()=>inp.focus(),0);
+}
+function drvFinish(t){
+  const d=Object.assign({},driveStats()),day=localDay(),tierBefore=tierOf(racePoints());
+  const perfect=drv.right===GATES,lapBonus=50,perfBonus=perfect?50:0,earned=drv.pts+lapBonus+perfBonus;
+  const dp=d.daily&&d.daily.d===day?d.daily.pts:0,award=Math.max(0,Math.min(earned,DRIVE_CAP-dp));
+  d.pts=(d.pts||0)+award;d.laps=(d.laps||0)+1;if(perfect)d.perfect=(d.perfect||0)+1;d.streak=Math.max(d.streak||0,drv.maxStreak);
+  if(drv.right>=GATES-1&&(d.bestLap==null||t<d.bestLap))d.bestLap=t;d.daily={d:day,pts:dp+award};
+  checksState.drive=d;writeCheck("drive");
+  const tierAfter=tierOf(racePoints()),up=tierAfter>tierBefore?TIERS[tierAfter].n:null;
+  const h=hudEl(),again=el("button",{class:"btn",type:"button"},"Drive again"),exit=el("button",{class:"btn ghost",type:"button"},"Back to the garage");
+  again.addEventListener("click",()=>{drv.on=false;Race3D.stopPlay();driveStart()});exit.addEventListener("click",driveExit);
+  const wrongBtns=drv.wrong.slice(0,3).map(w=>{const b=el("button",{class:"mini",type:"button"},"Log "+w.q);b.addEventListener("click",()=>{addMistake({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString().slice(0,10),prob:w.q,mine:w.mine,right:w.right,why:"Careless slip",ts:Date.now()});b.disabled=true;b.textContent="Added"});return b});
+  drv.done=true;
+  h.append(el("div",{class:"drvres"},el("h3",null,perfect?"🏆 Perfect lap!":"🏁 Lap complete!"),el("div",null,drv.right+" of "+GATES+" gates right · lap time "+fmtT2(t*1000)),
+    el("div",null,el("span",{class:"chip good"},"+"+award+" car points"),award<earned?el("span",{class:"sub",style:"color:#cbd5e1"}," (daily driving limit "+DRIVE_CAP+" reached)"):""),
+    el("div",{class:"sub",style:"color:#cbd5e1"},drv.pts+" from gates, +"+lapBonus+" lap bonus"+(perfect?", +"+perfBonus+" perfect-lap bonus":"")),
+    up?el("div",{class:"chip warn"},"Upgrade unlocked: "+up+"!"):"",wrongBtns.length?el("div",{class:"sub",style:"color:#cbd5e1"},"Missed:"):"",...wrongBtns,el("div",null,again,exit)));
+}
 let stageEl=null,snapCache={};
 function snapImg(color,tier,w){
   if(!(window.Race3D&&Race3D.ok))return null;
@@ -1016,13 +1097,14 @@ function snapImg(color,tier,w){
 function stageCard(){
   if(!(window.Race3D&&Race3D.ok))return null;
   if(!stageEl){
-    const view=el("div",{class:"stage",id:"stage3d"});
+    const view=el("div",{class:"stage",id:"stage3d"}),hud=el("div",{class:"hud",style:"display:none"}),wrap=el("div",{class:"stagewrap"},view,hud);
     const b1=el("button",{class:"btn ghost",type:"button","aria-pressed":"true"},"Garage view"),b2=el("button",{class:"btn ghost",type:"button","aria-pressed":"false"},"Drive view");
     const setM=m=>{Race3D.setMode(m);b1.setAttribute("aria-pressed",String(m==="showroom"));b2.setAttribute("aria-pressed",String(m==="drive"))};
     b1.addEventListener("click",()=>setM("showroom"));b2.addEventListener("click",()=>setM("drive"));
-    stageEl=el("div",{class:"card stagecard"},el("div",{class:"kicker"},"Live 3D view"),view,el("div",{class:"big no-print"},b1,b2),
-      el("p",{class:"sub"},"Garage view shows my car where I am on the track. Drive view is a chase camera. The see-through ghost is the pace car, shown as far ahead of or behind me as I really am on the schedule."));
-    stageEl._view=view;
+    const b3=el("button",{class:"btn",type:"button"},"🏎️ Drive it myself");b3.addEventListener("click",()=>{driveStart()});
+    stageEl=el("div",{class:"card stagecard"},el("div",{class:"kicker"},"Live 3D view"),wrap,el("div",{class:"big no-print"},b3,b1,b2),el("div",null,drvBadges()),
+      el("p",{class:"sub"},"Drive it myself: steer with the arrow keys or W A S D, stop at 10 math gates, and earn points for every right answer (up to "+DRIVE_CAP+" a day). Garage view shows my car where I am on the track. Drive view is a chase camera. The see-through ghost is the pace car, shown as far ahead of or behind me as I really am on the schedule."));
+    stageEl._view=view;stageEl._hud=hud;stageEl._btns=[b1,b2,b3];
   }
   return stageEl;
 }
@@ -1034,6 +1116,7 @@ function mount3d(){
 }
 addEventListener("race3d-ready",()=>{try{if(!$("tab-race").hidden)renderRace();paintToday()}catch(e){}});
 function renderRace(){
+  if(drv.on)return;
   const host=$("tab-race");if(!host)return;host.textContent="";
   if(race.phase==="run"){if(window.Race3D)Race3D.setActive(false);host.append(trialCard());return}
   const sc=stageCard();if(sc)host.append(sc);

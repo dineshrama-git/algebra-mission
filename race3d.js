@@ -163,12 +163,89 @@ function rebuildCars(){
 }
 function put(car,f,lateral){const {p,tg,yaw}=trackAt(f);const n=new THREE.Vector3(-tg.z,0,tg.x);car.position.copy(p).addScaledVector(n,lateral||0);car.rotation.y=yaw-Math.PI/2;return {p,tg,yaw}}
 function resize(){if(!container||!renderer)return;const w=Math.max(200,container.clientWidth),h=Math.round(w*(w<520?.8:.5));renderer.setSize(w,h,false);renderer.domElement.style.width="100%";renderer.domElement.style.height=h+"px";camera.aspect=w/h;camera.updateProjectionMatrix()}
+
+/* ---------- play mode: drive the car yourself, stop at math gates ---------- */
+const play={on:false,p:0,d:0,v:0,steer:0,N:10,next:0,paused:false,finished:false,t:0,cb:null,keys:{},boost:0,shake:0,hudT:0,gates:[],pulse:[]};
+const MAXV=34,ACC=15,BRK=28;
+let gateGroup=null,burst=null,burstT=0;
+function gateLabel(g,txt,col){const c=g.userData.cv,x=c.getContext("2d");x.clearRect(0,0,256,96);x.fillStyle=col;x.beginPath();x.roundRect(4,4,248,88,22);x.fill();x.fillStyle="#fff";x.font="800 58px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,128,52);g.userData.tex.needsUpdate=true}
+function buildGates(N){
+  if(gateGroup){scene.remove(gateGroup);gateGroup.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+  gateGroup=new THREE.Group();play.gates=[];
+  for(let k=0;k<N;k++){
+    const g=new THREE.Group(),{p,tg,yaw}=trackAt((k+1)/N);
+    const postM=new THREE.MeshStandardMaterial({color:0xf1f3f8,roughness:.4,metalness:.3});
+    [-1,1].forEach(sd=>{const pl=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,7,14),postM);pl.position.set(sd*(W/2+.9),3.5,0);pl.castShadow=true;g.add(pl)});
+    const cv=document.createElement("canvas");cv.width=256;cv.height=96;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+    const bar=new THREE.Mesh(new THREE.PlaneGeometry(W+1.8,5.2),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));bar.position.set(0,6.4,0);g.add(bar);
+    const line=new THREE.Mesh(new THREE.PlaneGeometry(W,.9),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.75}));line.rotation.x=-Math.PI/2;line.position.set(0,.07,0);g.add(line);
+    g.userData={cv,tex,line};g.position.copy(p);g.rotation.y=yaw-Math.PI/2;
+    gateLabel(g,k===N-1?"FINISH":"Q"+(k+1),"#e63946");gateGroup.add(g);play.gates.push(g);
+  }
+  scene.add(gateGroup);
+}
+function setGate(k,ok){const g=play.gates[k];if(!g)return;gateLabel(g,ok?"\u2713":"\u2717",ok?"#1f9d63":"#6b7280");g.userData.line.material.color.set(ok?0x38d27a:0x9aa3b5)}
+function burstAt(pos,col){
+  if(!burst){const n=70,geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(n*3),3));burst=new THREE.Points(geo,new THREE.PointsMaterial({size:.55,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffd23f}));burst.userData.vel=new Float32Array(n*3);burst.frustumCulled=false;scene.add(burst)}
+  burst.material.color.set(col||0xffd23f);burst.visible=true;burstT=1;
+  const pa=burst.geometry.attributes.position,v=burst.userData.vel;
+  for(let i=0;i<pa.count;i++){pa.setXYZ(i,pos.x,pos.y+1.5,pos.z);const a=Math.random()*6.283,b=Math.random()*1.2,sp=4+Math.random()*9;v[i*3]=Math.cos(a)*sp;v[i*3+1]=3+Math.random()*8*b;v[i*3+2]=Math.sin(a)*sp}
+  pa.needsUpdate=true;
+}
+function stepBurst(dt){
+  if(!burst||!burst.visible)return;burstT-=dt*1.1;if(burstT<=0){burst.visible=false;return}
+  const pa=burst.geometry.attributes.position,v=burst.userData.vel;
+  for(let i=0;i<pa.count;i++){v[i*3+1]-=16*dt;pa.setXYZ(i,pa.getX(i)+v[i*3]*dt,Math.max(.1,pa.getY(i)+v[i*3+1]*dt),pa.getZ(i)+v[i*3+2]*dt)}
+  pa.needsUpdate=true;burst.material.opacity=Math.min(1,burstT*1.4);
+}
+const KEYS={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,KeyW:1,KeyA:1,KeyS:1,KeyD:1};
+addEventListener("keydown",e=>{
+  if(!play.on)return;
+  if(e.code==="Escape"){play.cb&&play.cb({type:"exit"});return}
+  if(play.paused||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))return;
+  if(KEYS[e.code]){play.keys[e.code]=true;e.preventDefault()}
+});
+addEventListener("keyup",e=>{if(KEYS[e.code])play.keys[e.code]=false});
+addEventListener("blur",()=>{play.keys={}});
+function stepPlay(dt){
+  const k=play.keys,up=k.ArrowUp||k.KeyW,dn=k.ArrowDown||k.KeyS,lf=k.ArrowLeft||k.KeyA,rt=k.ArrowRight||k.KeyD;
+  const half=W/2-1.1,off=Math.abs(play.d)>half;
+  if(!play.paused&&!play.finished){
+    play.t+=dt;
+    let vmax=play.boost>0?MAXV*1.3:MAXV;if(off)vmax=Math.min(vmax,9);
+    if(up)play.v+=ACC*dt;if(dn)play.v-=BRK*dt;
+    play.v-=(up?1.2:6)*dt;
+    const pg=(play.next+1)/play.N,distTo=(pg-play.p)*trackLen;
+    const braking=distTo<8;   // auto-brake into the gate
+    if(braking)play.v-=BRK*1.1*dt;
+    if(play.v>vmax)play.v=Math.max(vmax,play.v-30*dt);
+    if(play.v<0)play.v=0;
+    play.boost=Math.max(0,play.boost-dt);
+    play.steer+=((braking&&play.v<6?0:(rt?1:0)-(lf?1:0))-play.steer)*Math.min(1,dt*7);
+    play.d+=play.steer*(3.5+play.v*.32)*dt;play.d=Math.max(-(W/2+5),Math.min(W/2+5,play.d));
+    play.p+=play.v*dt/trackLen;
+    if(braking&&play.v<.6&&distTo<8){play.v=0;play.paused=true;play.steer=0;play.cb&&play.cb({type:"gate",k:play.next})}
+    play.hudT-=dt;if(play.hudT<=0){play.hudT=.1;play.cb&&play.cb({type:"hud",kmh:Math.round(play.v*3.6),next:play.next,N:play.N,t:play.t,off})}
+  }
+  const a=put(carMe,play.p,play.d);carMe.rotation.y-=play.steer*.3*Math.min(1,play.v/10);
+  wheels.forEach(w=>w.rotation.z-=play.v*dt/.38);
+  play.shake=off&&play.v>3?.12:0;
+  const back=a.tg.clone().multiplyScalar(-9.5);
+  const cp=a.p.clone().addScaledVector(new THREE.Vector3(-a.tg.z,0,a.tg.x),play.d*.6).add(back).add(new THREE.Vector3(0,3.3+play.shake*Math.random(),0));
+  camera.position.lerp(cp,Math.min(1,dt*6));
+  const fov=42+Math.min(1,play.v/MAXV)*12+(play.boost>0?5:0);if(Math.abs(camera.fov-fov)>.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix()}
+  camera.lookAt(carMe.position.clone().addScaledVector(a.tg,7).add(new THREE.Vector3(0,1,0)));
+  sun.position.copy(a.p).add(new THREE.Vector3(40,70,25));sun.target.position.copy(a.p);
+  carGhost.visible=false;stepBurst(dt);
+}
 function frame(now){
   raf=0;if(!active||!renderer||!container||!container.isConnected||document.hidden){return}
   const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
   const f=Math.min(1,state.done/state.nd),fx=Math.min(1,state.ex/state.nd),gapF=(state.ex-state.done)/state.nd;
   let lookAt=new THREE.Vector3();
-  if(mode==="drive"){
+  if(mode==="play"){stepPlay(dt)}
+  else if(mode==="drive"){
+    carGhost.visible=true;if(camera.fov!==42){camera.fov=42;camera.updateProjectionMatrix()}
     drive+=dt*13/trackLen;const fc=(f+drive)%1;
     const a=put(carMe,fc,-2.2);put(carGhost,fc+Math.max(-.06,Math.min(.06,gapF)),2.4);
     const sp=dt*13/.38;wheels.forEach(w=>w.rotation.z-=sp);
@@ -176,6 +253,7 @@ function frame(now){
     camera.position.lerp(cp,.12);lookAt.copy(a.p).addScaledVector(a.tg,6).add(new THREE.Vector3(0,1,0));camera.lookAt(lookAt);
     sun.position.copy(a.p).add(new THREE.Vector3(40,70,25));sun.target.position.copy(a.p);
   }else{
+    carGhost.visible=true;if(camera.fov!==42){camera.fov=42;camera.updateProjectionMatrix()}
     orbit+=dt*.35;const a=put(carMe,f,-2.2);put(carGhost,fx,2.4);
     const r=6.2,cp=a.p.clone().add(new THREE.Vector3(Math.cos(orbit)*r,1.5+Math.sin(orbit*.7)*.4,Math.sin(orbit)*r));
     camera.position.lerp(cp,.2);lookAt.copy(a.p).add(new THREE.Vector3(0,.7,0));camera.lookAt(lookAt);
@@ -200,6 +278,18 @@ window.Race3D={
   },
   setMode(m){mode=m;if(m==="drive"){drive=0}},
   getMode(){return mode},
+  startPlay(N,cb){
+    if(!ensure())return false;Object.assign(play,{on:true,p:0,d:0,v:0,steer:0,N:N,next:0,paused:false,finished:false,t:0,cb:cb,keys:{},boost:0,hudT:0});
+    buildGates(N);gateGroup.visible=true;mode="play";const a=put(carMe,0,0);camera.position.copy(a.p).addScaledVector(a.tg,-9.5).add(new THREE.Vector3(0,3.3,0));return true;
+  },
+  resolveGate(ok){
+    if(!play.on||!play.paused)return;const k=play.next;setGate(k,ok);
+    if(ok){play.boost=3;burstAt(carMe.position,0xffd23f)}else burstAt(carMe.position,0x8892a6);
+    play.next++;play.paused=false;
+    if(play.next>=play.N){play.finished=true;play.v=0;play.cb&&play.cb({type:"finish",t:play.t})}
+  },
+  stopPlay(){play.on=false;play.keys={};if(gateGroup)gateGroup.visible=false;if(burst)burst.visible=false;mode="drive";drive=0;carGhost.visible=true},
+  isPlaying(){return play.on},
   setActive(a){active=!!a;if(active)start()},
   /* a still picture of the car for small cards: returns a data URL */
   snapshot(color,tier,w,h){
