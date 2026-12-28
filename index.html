@@ -425,6 +425,8 @@ function khanCard(){
     hist.forEach(h=>row.append(el("div",{class:"kh",title:(h.week||"")+": "+(h.min||0)+" min"},el("i",{style:"height:"+Math.max(3,Math.round((h.min||0)/mx*100))+"%"}),el("span",null,String(h.min||0)))));
     c.append(row,el("div",{class:"sub",style:"margin-top:2px"},"Minutes each week, oldest to newest"));
   }
+  if(k.worked!=null)c.append(el("div",{class:"kchips"},el("span",{class:"chip"},k.worked+" skills worked on"),el("span",{class:"chip good"},(k.leveled||0)+" leveled up"),el("span",{class:"chip good"},(k.prof||0)+" reached Proficient or higher")));
+  if(k.units&&k.units.length){c.append(el("p",{class:"sub",style:"margin-top:8px"},"This week: "+k.units.join(", ")+"."))}
   const sk=k.skills||[],cnt={Mastered:0,Proficient:0,Familiar:0,Attempted:0};
   sk.forEach(x=>{if(cnt[x.level]!=null)cnt[x.level]++});
   if(sk.length){
