@@ -414,6 +414,7 @@ function khanCard(){
   if(!k){c.append(el("h3",null,"My Khan progress"),el("p",{class:"sub"},"My Khan minutes and skill levels will show up here after the first weekly check, which runs on Sundays."));return c}
   const goal=k.goal||60,mw=k.minutesWeek;
   c.append(el("h3",null,"My Khan progress"));
+  if(k.totalMinutes!=null)c.append(el("div",{class:"kmin"},el("b",null,String(k.totalMinutes)),el("span",null," total minutes on Khan"+(k.totalSince?" · "+k.totalSince:""))));
   if(mw!=null){
     const pct=Math.min(100,Math.round(mw/goal*100));
     c.append(el("div",{class:"kmin"},el("b",null,String(mw)),el("span",null," minutes this week · goal "+goal)),el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})));
