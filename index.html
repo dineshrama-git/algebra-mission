@@ -217,8 +217,9 @@ const LS="aarav-alg1-mission-v1";
 
 /* ---------- storage: shared db when available, this browser otherwise ---------- */
 let db=null;const queues={};
-function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");weeksState=s.weeks||{};checksState=s.checks||{};mistakes=s.mistakes||[]}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({weeks:weeksState,checks:checksState,mistakes}))}catch(e){}}
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");weeksState=s.weeks||{};checksState=s.checks||{};mistakes=s.mistakes||[];localUpdated=s.updated||0}catch(e){}}
+let localUpdated=0;
+function saveLocal(ts){localUpdated=ts||Date.now();try{localStorage.setItem(LS,JSON.stringify({weeks:weeksState,checks:checksState,mistakes,updated:localUpdated}))}catch(e){}if(!ts)schedulePush()}
 function queue(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{if(e&&e.code==="invalid_argument"||e&&e.code==="not_granted"){setSave("warn","View only: ask a parent for edit access")}else{setSave("warn","Could not save. Try again.")}});return queues[path]}
 function writeWeek(id){const d=weeksState[id]||{d:[0,0,0,0],n:""};if(mode==="db")queue("weeks/"+id,()=>db.doc("weeks/"+id).set({d:d.d,n:d.n||"",s:d.s||{}}));else saveLocal()}
 function writeCheck(id){if(mode==="db")queue("checks/"+id,()=>db.doc("checks/"+id).set(checksState[id]||{}));else saveLocal()}
@@ -226,8 +227,38 @@ function addMistake(m){if(mode==="db")queue("mistakes/"+m.id,()=>db.doc("mistake
 function delMistake(id){if(mode==="db")queue("mistakes/"+id,()=>db.doc("mistakes/"+id).delete());else{mistakes=mistakes.filter(x=>x.id!==id);saveLocal();paint()}}
 function setSave(cls,txt){const s=$("save");s.className="save "+(cls||"");s.textContent=txt}
 
+
+/* ---------- sync to the parent Google Sheet (last writer wins) ---------- */
+const SYNC_URL="";
+const SYNC_TOKEN="17d113288b230c888de6df2a";
+let syncTimer=null,syncDirty=false,syncing=false,syncState="off";
+const readAtt=()=>{try{return JSON.parse(localStorage.getItem("aarav-alg1-attempts")||"{}")}catch(e){return {}}};
+function snapshot(){return {weeks:weeksState,checks:checksState,mistakes,attempts:readAtt(),updated:localUpdated}}
+function syncLabel(){if(!SYNC_URL)return;if(syncState==="ok")setSave("ok","Saved on this laptop and sent to the tracker");else if(syncState==="busy")setSave("warn","Saving to the tracker...");else if(syncState==="fail")setSave("warn","Saved on this laptop. Will try the tracker again")}
+function schedulePush(){if(!SYNC_URL)return;syncDirty=true;syncState="busy";syncLabel();clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,1200)}
+async function pushNow(){
+  if(!SYNC_URL||syncing||!syncDirty)return;syncing=true;const sent=localUpdated;syncDirty=false;
+  try{const r=await fetch(SYNC_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:SYNC_TOKEN,snapshot:snapshot()})});const j=await r.json();if(!j.ok)throw new Error(j.error||"no");syncState="ok"}
+  catch(e){syncDirty=true;syncState="fail";clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,15000)}
+  syncing=false;if(localUpdated!==sent&&syncDirty===false){syncDirty=true;syncTimer=setTimeout(pushNow,300)}syncLabel();
+}
+async function pullRemote(){
+  if(!SYNC_URL)return;
+  try{
+    const r=await fetch(SYNC_URL+"?token="+encodeURIComponent(SYNC_TOKEN));const j=await r.json();if(!j.ok)throw new Error("no");
+    const rs=j.snapshot;
+    if(rs&&(rs.updated||0)>localUpdated){
+      weeksState=rs.weeks||{};checksState=rs.checks||{};mistakes=rs.mistakes||[];
+      try{localStorage.setItem("aarav-alg1-attempts",JSON.stringify(rs.attempts||{}))}catch(e){}
+      saveLocal(rs.updated);paint();syncState="ok";syncLabel();
+    }else if(localUpdated>((rs&&rs.updated)||0)){syncDirty=true;pushNow()}
+    else{syncState="ok";syncLabel()}
+  }catch(e){syncState="fail";syncLabel();setTimeout(pullRemote,20000)}
+}
+addEventListener("online",()=>{if(syncDirty)pushNow()});
+addEventListener("pagehide",()=>{if(SYNC_URL&&syncDirty&&navigator.sendBeacon){try{navigator.sendBeacon(SYNC_URL,new Blob([JSON.stringify({token:SYNC_TOKEN,snapshot:snapshot()})],{type:"text/plain;charset=UTF-8"}))}catch(e){}}});
 async function initStorage(){
-  loadLocal();ready=true;setSave("warn","Saved on this laptop only");paint();
+  loadLocal();ready=true;setSave("warn","Saved on this laptop only");paint();if(SYNC_URL)pullRemote();
   let d=null;try{if(typeof claude!=="undefined")d=await claude.use("db")}catch(e){}
   if(!d)return;
   db=d;let got=0;const need=3;
@@ -496,7 +527,7 @@ function isRight(a,input){
 const sheet={w:1,kind:"tue",attempt:0,items:[],answers:[],checked:false,end:0,timer:null};
 const ATT="aarav-alg1-attempts";
 function attemptOf(w,k){try{return(JSON.parse(localStorage.getItem(ATT)||"{}")[w+k])|0}catch(e){return 0}}
-function setAttempt(w,k,n){try{const o=JSON.parse(localStorage.getItem(ATT)||"{}");o[w+k]=n;localStorage.setItem(ATT,JSON.stringify(o))}catch(e){}}
+function setAttempt(w,k,n){try{const o=JSON.parse(localStorage.getItem(ATT)||"{}");o[w+k]=n;localStorage.setItem(ATT,JSON.stringify(o));localUpdated=Date.now();try{const t=JSON.parse(localStorage.getItem(LS)||"{}");t.updated=localUpdated;localStorage.setItem(LS,JSON.stringify(t))}catch(e){}schedulePush()}catch(e){}}
 function startSheet(w,kind,attempt){
   sheet.w=w;sheet.kind=kind;sheet.attempt=attempt===undefined?attemptOf(w,kind):attempt;
   sheet.items=makeSet(w,kind,sheet.attempt);sheet.answers=sheet.items.map(()=>"");sheet.checked=false;sheet.end=0;
