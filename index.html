@@ -121,6 +121,18 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 @media (max-width:560px){.ws-row{grid-template-columns:28px 1fr}.ws-row .ws-in{grid-column:2}}
 .ws-top .spacer{flex:1}
 a.btn{text-decoration:none;display:inline-block}
+.bmbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.bmnav{display:flex;flex-wrap:wrap;gap:6px}
+.bmn{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:50%;font-size:13px;color:var(--muted);text-decoration:none}
+.bmn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bmq{display:flex;gap:12px;padding:12px 0;border-top:1px dashed var(--line)}.bmq:first-child{border-top:0}
+.bmqb{flex:1;min-width:0}
+.bmopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+.bmo{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;background:var(--bg)}
+.bmo input{position:absolute;opacity:0;pointer-events:none}
+.bmo b{display:inline-flex;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);align-items:center;justify-content:center;font-size:13px;flex:none}
+.bmo.sel{border-color:var(--accent);background:var(--warn-bg)}.bmo.sel b{background:var(--ink);color:var(--bg)}
+.bmo:focus-within{outline:3px solid var(--accent)}
 </style>
 
 <header>
@@ -148,6 +160,7 @@ a.btn{text-decoration:none;display:inline-block}
   <button data-tab="today">Today</button>
   <button data-tab="weeks">My 20 topics</button>
   <button data-tab="checks">Big checks</button>
+  <button data-tab="bench">Benchmarks</button>
   <button data-tab="mistakes">Mistake log</button>
   <button data-tab="rules">How it works</button>
 </nav>
@@ -155,6 +168,7 @@ a.btn{text-decoration:none;display:inline-block}
 <section id="tab-today"></section>
 <section id="tab-weeks" hidden></section>
 <section id="tab-checks" hidden></section>
+<section id="tab-bench" hidden></section>
 <section id="tab-mistakes" hidden>
   <div class="card">
     <h2>Add a mistake</h2>
@@ -182,6 +196,7 @@ a.btn{text-decoration:none;display:inline-block}
       <li>On paper, show every step. Steps are how I find my mistakes.</li>
       <li>Write every mistake in the Mistake log.</li>
       <li>Aim for Mastered on Khan, not just Practiced.</li>
+      <li>After topics 4, 8, 12 and 17, take a Benchmark test on the Benchmarks page. It covers every topic so far, like the school test. Aim for 80% or more.</li>
     </ol>
     <p class="sub">There are 80 days in 20 topics, 4 days in each topic. Do them in order: two Khan Academy days (about 20 to 25 minutes), one paper worksheet day (about 20 minutes), and one timed set day (about 30 minutes). You pick which days to work. Aim for about 4 days a week, but if you have time, do two days in one sitting and finish early. Extra time at the end goes to review.</p>
     <p class="sub">The dates shown are only a suggested pace. The test date is not set yet. A parent will tell me when it is.</p>
@@ -361,6 +376,7 @@ function paintToday(){
     card.append(el("p",{class:"sub"},"Have more time? Mark it done and the next day shows up right here. Suggested pace: finish this topic by "+targetEnd(w.n)+"."));
   }
   host.append(card);
+  {const bb=benchBanner();if(bb)host.append(bb)}
   let done=0;WEEKS.forEach(w=>done+=doneCount(w.n));const ex=expectedDays();
   if(ti>=0){const d=done-ex;host.append(el("div",{class:"card"},el("b",null,"Pace: "),d>=0?(d===0?"Right on the suggested pace.":"About "+d+" day"+(d>1?"s":"")+" ahead of the suggested pace. Nice."):"About "+(-d)+" day"+(d<-1?"s":"")+" behind the suggested pace. Do two days in one sitting to catch up."));}
 }
@@ -397,7 +413,7 @@ function paint(){
       r.append(el("span",{class:"chip "+chip[0]},chip[1]));
     }
   });
-  paintToday();paintMistakes();paintMeter();
+  paintToday();paintMistakes();paintMeter();paintBenchList();
 }
 function paintMistakes(){
   const pat=$("mpat"),tb=$("mtable");pat.textContent="";tb.textContent="";
@@ -418,11 +434,11 @@ function paintMistakes(){
 let confirmDel=null;
 
 /* ---------- tabs ---------- */
-const TABS=["today","weeks","checks","mistakes","worksheet","rules"];
+const TABS=["today","weeks","checks","bench","mistakes","worksheet","rules"];
 function go(t){location.hash=t}
 function showTab(){
   let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
-  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});
+  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
@@ -634,6 +650,141 @@ function checkSheet(rows,res){
 
 function wsLine(s){const p=[];const x=s&&s.s||{};if(x.tue)p.push("Paper worksheet: "+x.tue[0]+" of "+x.tue[1]);if(x.wknd)p.push("Timed set: "+x.wknd[0]+" of "+x.wknd[1]);return p.length?p.join(" · "):"No worksheet scores yet."}
 function wsRow(w){const a=el("button",{class:"btn ghost",type:"button"},w.n===PT?"Open practice test":"Open day "+dayNo(w.n,1)+" worksheet");a.addEventListener("click",()=>openSheet(w.n,"tue"));const b=el("button",{class:"btn ghost",type:"button"},"Open day "+dayNo(w.n,3)+" timed set");b.addEventListener("click",()=>openSheet(w.n,"wknd"));return el("div",null,el("div",{class:"wsbtns no-print"},a,b),el("div",{class:"wsline",id:"wsl"+w.n},"No worksheet scores yet."))}
+
+/* ---------- benchmark tests: cumulative, multiple choice, like the school test ---------- */
+const BM=[{k:1,top:4,n:24,min:30},{k:2,top:8,n:32,min:40},{k:3,top:12,n:40,min:45},{k:4,top:17,n:40,min:45}];
+const bench={phase:"list",b:null,att:0,items:[],sel:[],end:0,timer:null,begun:false,confirm:false,res:null};
+const LET=["A","B","C","D"];
+const bmSave=k=>checksState["b"+k]||null;
+function bmShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function bmOptions(a,q){
+  const right=a.show;let cands=[];
+  if(a.t==="term"){const v=a.v;[v+1,v-1,v+2,v-2,-v,v*2,v+3,v-3].forEach(x=>{if(x!==v&&x!==0)cands.push(coef(x).replace("\u2212","\u2212"))})}
+  else if(a.t==="frac"){const n=a.n,d=a.d;[[n+1,d],[n-1,d],[n,d+1],[n,d-1],[d,n],[n+d,d],[n*2,d],[n,d*2],[n+2,d]].forEach(p=>{if(p[0]>0&&p[1]>0){const f=FR(p[0],p[1]);if(Math.abs(f.v-a.v)>1e-9)cands.push(f.show)}})}
+  else{
+    const m=right.replace("\u2212","-"),dm=(m.split(".")[1]||"").length,st=Math.pow(10,-dm),v=a.v,word=/[a-z]{4,}/i.test(q);
+    const raw=[v+st,v-st,v+2*st,v-2*st,v+10*st,v-10*st,v+5*st,v-5*st,v*2,Math.round(v/2/st)*st,v*10,v/10,-v];
+    if(Math.abs(v)>=100)raw.push(v+100*st,v-100*st);
+    raw.forEach(x=>{if(!isFinite(x)||Math.abs(x-v)<1e-9)return;if(word&&x<0&&v>=0)return;const s=Math.abs(x).toFixed(dm);cands.push((x<0&&Number(s)!==0?"\u2212":"")+s)});
+  }
+  cands=bmShuffle([...new Set(cands)].filter(s=>s!==right));
+  let k=3;while(cands.length<3){const alt=a.t==="frac"?FR(a.n+k,a.d+1).show:a.t==="term"?coef(a.v+k):String(Math.round(a.v+k));k++;if(alt!==right&&!cands.includes(alt))cands.push(alt)}
+  const opts=bmShuffle([right,...cands.slice(0,3)]);
+  return {opts,ans:opts.indexOf(right)};
+}
+function makeBench(b,att){
+  R=rng(9000+b.k*1000+att*37+5);
+  const base=Math.floor(b.n/b.top),extra=b.n-base*b.top,slots=[];
+  for(let t=1;t<=b.top;t++){const c=base+(t>b.top-extra?1:0);for(let j=0;j<c;j++)slots.push(t)}
+  bmShuffle(slots);
+  const items=[],seen=new Set();
+  slots.forEach(t=>{let it,tries=0;do{it=GEN[t]();tries++}while(seen.has(it.q)&&tries<10);seen.add(it.q);const o=bmOptions(it.a,it.q);items.push({t,q:it.q,a:it.a,opts:o.opts,ans:o.ans})});
+  return items;
+}
+function bmStart(k){
+  const b=BM.find(x=>x.k===k);clearInterval(bench.timer);
+  bench.b=b;bench.att=attemptOf("b"+k,"cp");bench.items=makeBench(b,bench.att);bench.sel=bench.items.map(()=>-1);
+  bench.end=0;bench.begun=false;bench.confirm=false;bench.res=null;bench.phase="test";renderBench();
+}
+function bmTopicDays(top){let d=0;for(let t=1;t<=top;t++)d+=doneCount(t);return d}
+function renderBench(){
+  const host=$("tab-bench");if(!host)return;host.textContent="";
+  if(bench.phase==="test")return bmRenderTest(host);
+  if(bench.phase==="result")return bmRenderResult(host);
+  host.append(el("div",{class:"card"},el("h2",null,"Benchmark tests"),
+    el("p",{class:"sub"},"These work like the school placement test: multiple choice, no calculator, one sitting, timed. Each one covers every topic so far, not just the newest. A score of 80% or more means the topics are solid. Missed topics show up so I know exactly what to redo.")));
+  BM.forEach(b=>{
+    const s=bmSave(b.k),days=bmTopicDays(b.top),ready=doneCount(b.top)===4;
+    const chip=s&&s.pct!=null?el("span",{class:"chip "+(s.pct>=80?"good":"warn")},"Last "+s.score+" of "+s.total+" ("+s.pct+"%) · Best "+s.best+"%"):el("span",{class:"chip "+(ready?"good":"")},ready?"Ready to take":"Finish topic "+b.top+" first ("+days+" of "+b.top*4+" days)");
+    const btn=el("button",{class:"btn"+(ready||s?"":" ghost"),type:"button"},s?"Take a new version":"Start Benchmark "+b.k);
+    btn.addEventListener("click",()=>bmStart(b.k));
+    host.append(el("div",{class:"card"+(ready&&!s?" today":"")},el("div",{class:"kicker"},"After topic "+b.top),el("h3",null,"Benchmark "+b.k+": topics 1 to "+b.top),
+      el("div",{class:"sub"},b.n+" multiple-choice questions · "+b.min+" minutes · no calculator · every topic from 1 to "+b.top),el("div",{style:"margin:8px 0"},chip),btn));
+  });
+}
+function bmRenderTest(host){
+  const b=bench.b;
+  const head=el("div",{class:"card"},el("div",{class:"kicker"},"Benchmark "+b.k+" · topics 1 to "+b.top),el("h2",null,"Benchmark "+b.k+" test"),
+    el("p",{class:"sub"},b.n+" multiple-choice questions, "+b.min+" minutes. No calculator. Use scratch paper and show your work. Pick the best answer for each question. Skip a hard one and come back. Answer every question: a blank is always wrong."));
+  if(!bench.begun){
+    const go1=el("button",{class:"btn",type:"button"},"Begin test (starts the "+b.min+"-minute timer)");
+    go1.addEventListener("click",()=>{bench.begun=true;bench.end=Date.now()+b.min*60000;bmTick();renderBench();try{$("tab-bench").scrollIntoView()}catch(e){}});
+    const back=el("button",{class:"btn ghost",type:"button"},"Back");
+    back.addEventListener("click",()=>{bench.phase="list";renderBench()});
+    head.append(el("div",{class:"big no-print"},go1,back));host.append(head);return;
+  }
+  host.append(head);
+  const bar=el("div",{class:"bmbar"},el("span",{class:"timer",id:"bmtimer"},fmtT(bench.end-Date.now())),el("span",{id:"bmcount",class:"chip"},""));
+  host.append(bar);
+  const nav=el("div",{class:"bmnav"});const navEls=[];
+  bench.items.forEach((it,i)=>{const a=el("a",{href:"#bq"+i,class:"bmn",id:"bmn"+i},String(i+1));a.addEventListener("click",e=>{e.preventDefault();const t=$("bq"+i);if(t)t.scrollIntoView({block:"center"})});nav.append(a);navEls.push(a)});
+  host.append(el("div",{class:"card"},nav));
+  const list=el("div",{class:"card"});
+  const upd=()=>{const n=bench.sel.filter(x=>x>=0).length;$("bmcount").textContent=n+" of "+bench.items.length+" answered";bench.sel.forEach((v,i)=>navEls[i].classList.toggle("on",v>=0))};
+  bench.items.forEach((it,i)=>{
+    const opts=el("div",{class:"bmopts",role:"radiogroup","aria-label":"Question "+(i+1)});
+    it.opts.forEach((o,j)=>{
+      const lab=el("label",{class:"bmo"+(bench.sel[i]===j?" sel":"")});
+      const r=el("input",{type:"radio",name:"bq"+i,value:String(j)});if(bench.sel[i]===j)r.checked=true;
+      r.addEventListener("change",()=>{bench.sel[i]=j;bench.confirm=false;opts.querySelectorAll(".bmo").forEach((x,y)=>x.classList.toggle("sel",y===j));upd();$("bmsub").textContent="Submit my test"});
+      lab.append(r,el("b",null,LET[j]),el("span",null,o));opts.append(lab);
+    });
+    list.append(el("div",{class:"bmq",id:"bq"+i},el("div",{class:"ws-n"},String(i+1)),el("div",{class:"bmqb"},el("div",{class:"ws-q"},it.q),opts)));
+  });
+  const sub=el("button",{class:"btn",type:"button",id:"bmsub"},"Submit my test");
+  sub.addEventListener("click",()=>{const un=bench.sel.filter(x=>x<0).length;if(un>0&&!bench.confirm){bench.confirm=true;sub.textContent=un+" unanswered. Tap again to submit anyway.";return}bmFinish()});
+  const quit=el("button",{class:"btn ghost",type:"button"},"Leave without submitting");
+  quit.addEventListener("click",()=>{clearInterval(bench.timer);bench.phase="list";renderBench()});
+  list.append(el("div",{class:"ws-top no-print"},sub,quit));host.append(list);upd();
+}
+function bmTick(){
+  clearInterval(bench.timer);
+  bench.timer=setInterval(()=>{const left=bench.end-Date.now();const t=$("bmtimer");if(t)t.textContent=left>0?fmtT(left):"Time is up";if(left<=0){clearInterval(bench.timer);if(bench.phase==="test"&&bench.begun)bmFinish()}},1000);
+}
+function bmFinish(){
+  clearInterval(bench.timer);
+  const b=bench.b,by={};let score=0;const missed=[];
+  bench.items.forEach((it,i)=>{const ok=bench.sel[i]===it.ans;by[it.t]=by[it.t]||[0,0];by[it.t][1]++;if(ok){score++;by[it.t][0]++}else missed.push({i,it})});
+  const total=bench.items.length,pct=Math.round(score/total*100),prev=bmSave(b.k)||{};
+  checksState["b"+b.k]={score,total,pct,best:Math.max(prev.best||0,pct),by,at:new Date().toISOString().slice(0,10),n:(prev.n||0)+1};
+  writeCheck("b"+b.k);setAttempt("b"+b.k,"cp",bench.att+1);
+  bench.res={score,total,pct,by,missed};bench.phase="result";renderBench();paint();
+}
+function bmRenderResult(host){
+  const b=bench.b,r=bench.res,good=r.pct>=80;
+  host.append(el("div",{class:"card today"},el("div",{class:"kicker"},"Benchmark "+b.k+" results"),el("h2",null,r.score+" of "+r.total+" correct ("+r.pct+"%)"),
+    el("div",{style:"margin:8px 0"},el("span",{class:"chip "+(good?"good":"warn")},good?"Goal reached: topics 1 to "+b.top+" look solid":"Below the 80% goal. Redo the topics marked below.")),
+    el("p",{class:"sub"},good?"Look at the questions I missed and add them to my mistake log. Then keep going.":"Redo the worksheets for the topics below, then take a new version of this benchmark.")));
+  const tb=el("table",null,el("thead",null,el("tr",null,el("th",null,"Topic"),el("th",null,"Right"),el("th",null,"Status"),el("th",null,""))),el("tbody"));
+  const redo=[];
+  Object.keys(r.by).map(Number).sort((a,c)=>a-c).forEach(t=>{
+    const [ok,n]=r.by[t],p=ok/n,st=p>=.8?["good","Solid"]:p>=.5?["warn","Shaky"]:["warn","Review"];
+    const act=el("button",{class:"mini",type:"button"},"Redo worksheet");act.addEventListener("click",()=>openSheet(t,"tue"));
+    tb.tBodies[0].append(el("tr",null,el("td",null,t+". "+SHORT[t-1]),el("td",null,ok+" of "+n),el("td",null,el("span",{class:"chip "+st[0]},st[1])),el("td",null,p<.8?act:"")));
+    if(p<.8)redo.push(t);
+  });
+  host.append(el("div",{class:"card tbl"},el("h3",null,"By topic"),tb));
+  if(r.missed.length){
+    const c=el("div",{class:"card"},el("h3",null,"Questions I missed"));
+    r.missed.forEach(({i,it})=>{
+      const mine=bench.sel[i]>=0?LET[bench.sel[i]]+". "+it.opts[bench.sel[i]]:"(left blank)";
+      const sel=el("select",{"aria-label":"Why I missed question "+(i+1)},el("option",null,"Careless slip"),el("option",null,"Set it up wrong"),el("option",null,"Did not know how"));
+      const add=el("button",{class:"mini",type:"button"},"Add to mistake log");
+      add.addEventListener("click",()=>{addMistake({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString().slice(0,10),prob:it.q,mine:bench.sel[i]>=0?it.opts[bench.sel[i]]:"",right:it.a.show,why:sel.value,ts:Date.now()});add.disabled=true;add.textContent="Added"});
+      c.append(el("div",{class:"ws-row bad"},el("div",{class:"ws-n"},String(i+1)),el("div",{class:"ws-q"},it.q),el("div",{class:"ws-fb"},"My answer: "+mine+" · Right answer: "+LET[it.ans]+". "+it.a.show+" (Topic "+it.t+")",sel,add)));
+    });
+    host.append(c);
+  }
+  const again=el("button",{class:"btn",type:"button"},"Take a new version");again.addEventListener("click",()=>bmStart(b.k));
+  const back=el("button",{class:"btn ghost",type:"button"},"Back to benchmarks");back.addEventListener("click",()=>{bench.phase="list";renderBench()});
+  host.append(el("div",{class:"big no-print"},again,back));
+}
+function paintBenchList(){if(bench.phase==="list")renderBench()}
+function benchBanner(){
+  const b=BM.find(x=>doneCount(x.top)===4&&!bmSave(x.k));if(!b)return null;
+  const btn=el("button",{class:"btn",type:"button"},"Start Benchmark "+b.k);btn.addEventListener("click",()=>{bmStart(b.k);go("bench")});
+  return el("div",{class:"card today"},el("div",{class:"kicker"},"Benchmark ready"),el("h3",null,"Benchmark "+b.k+": topics 1 to "+b.top),el("p",{class:"sub"},"You finished topic "+b.top+". Take a "+b.n+"-question, "+b.min+"-minute test on everything so far. It does not block your plan."),btn);
+}
 
 $("m-date").valueAsDate=new Date();
 $("mform").addEventListener("submit",e=>{
