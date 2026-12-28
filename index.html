@@ -133,6 +133,12 @@ a.btn{text-decoration:none;display:inline-block}
 .bmo b{display:inline-flex;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);align-items:center;justify-content:center;font-size:13px;flex:none}
 .bmo.sel{border-color:var(--accent);background:var(--warn-bg)}.bmo.sel b{background:var(--ink);color:var(--bg)}
 .bmo:focus-within{outline:3px solid var(--accent)}
+.kmin b{font:800 34px var(--display);font-variant-numeric:tabular-nums}.kmin span{color:var(--muted)}
+.kbar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 10px}.kbar i{display:block;height:100%;background:var(--good)}
+.khist{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:6px}
+.kh{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--muted)}
+.kh i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:3px}
+.kchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.kredo{margin:4px 0 0;padding-left:20px;font-size:15px}
 </style>
 
 <header>
@@ -262,7 +268,7 @@ async function pullRemote(){
   if(!SYNC_URL)return;
   try{
     const r=await fetch(SYNC_URL+"?token="+encodeURIComponent(SYNC_TOKEN));const j=await r.json();if(!j.ok)throw new Error("no");
-    const rs=j.snapshot;
+    if(j.khan)setKhan(j.khan);const rs=j.snapshot;
     if(rs&&(rs.updated||0)>localUpdated){
       weeksState=rs.weeks||{};checksState=rs.checks||{};mistakes=rs.mistakes||[];
       try{localStorage.setItem("aarav-alg1-attempts",JSON.stringify(rs.attempts||{}))}catch(e){}
@@ -377,8 +383,45 @@ function paintToday(){
   }
   host.append(card);
   {const bb=benchBanner();if(bb)host.append(bb)}
+  host.append(khanCard());
   let done=0;WEEKS.forEach(w=>done+=doneCount(w.n));const ex=expectedDays();
   if(ti>=0){const d=done-ex;host.append(el("div",{class:"card"},el("b",null,"Pace: "),d>=0?(d===0?"Right on the suggested pace.":"About "+d+" day"+(d>1?"s":"")+" ahead of the suggested pace. Nice."):"About "+(-d)+" day"+(d<-1?"s":"")+" behind the suggested pace. Do two days in one sitting to catch up."));}
+}
+
+
+/* ---------- Khan Academy card (data comes from the weekly check) ---------- */
+let khanData=null;
+try{khanData=JSON.parse(localStorage.getItem("aarav-khan-cache")||"null")}catch(e){}
+function setKhan(k){if(!k||!k.updated)return;khanData=k;try{localStorage.setItem("aarav-khan-cache",JSON.stringify(k))}catch(e){}paintToday()}
+function khanCard(){
+  const c=el("div",{class:"card khancard"},el("div",{class:"kicker"},"Khan Academy"));
+  const k=khanData;
+  if(!k){c.append(el("h3",null,"My Khan progress"),el("p",{class:"sub"},"My Khan minutes and skill levels will show up here after the first weekly check, which runs on Sundays."));return c}
+  const goal=k.goal||60,mw=k.minutesWeek;
+  c.append(el("h3",null,"My Khan progress"));
+  if(mw!=null){
+    const pct=Math.min(100,Math.round(mw/goal*100));
+    c.append(el("div",{class:"kmin"},el("b",null,String(mw)),el("span",null," minutes this week · goal "+goal)),el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})));
+  }
+  const hist=(k.history||[]).slice(-8);
+  if(hist.length>1){
+    const mx=Math.max(goal,...hist.map(h=>h.min||0));
+    const row=el("div",{class:"khist","aria-label":"Minutes per week"});
+    hist.forEach(h=>row.append(el("div",{class:"kh",title:(h.week||"")+": "+(h.min||0)+" min"},el("i",{style:"height:"+Math.max(3,Math.round((h.min||0)/mx*100))+"%"}),el("span",null,String(h.min||0)))));
+    c.append(row,el("div",{class:"sub",style:"margin-top:2px"},"Minutes each week, oldest to newest"));
+  }
+  const sk=k.skills||[],cnt={Mastered:0,Proficient:0,Familiar:0,Attempted:0};
+  sk.forEach(x=>{if(cnt[x.level]!=null)cnt[x.level]++});
+  if(sk.length){
+    const chips=el("div",{class:"kchips"});
+    [["Mastered","good"],["Proficient","good"],["Familiar","warn"],["Attempted","warn"]].forEach(([n,cl])=>chips.append(el("span",{class:"chip "+cl},cnt[n]+" "+n)));
+    c.append(chips);
+    const redo=sk.filter(x=>x.level==="Familiar"||x.level==="Attempted");
+    if(redo.length){const ul=el("ul",{class:"kredo"});redo.slice(0,8).forEach(x=>ul.append(el("li",null,x.skill+" ("+x.level+")")));c.append(el("p",{class:"sub",style:"margin-top:8px"},"Go back to these on Khan until they say Proficient or Mastered:"),ul)}
+    else c.append(el("p",{class:"sub",style:"margin-top:8px"},"Every skill I have done so far is Proficient or Mastered. Great."));
+  }
+  c.append(el("p",{class:"sub"},"Updated "+k.updated+(k.source?" · from "+k.source:"")+". This refreshes once a week."));
+  return c;
 }
 
 /* ---------- paint (updates in place) ---------- */
