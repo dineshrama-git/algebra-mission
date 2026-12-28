@@ -854,23 +854,46 @@ function racePoints(){
   return p;
 }
 function tierOf(p){let t=0;TIERS.forEach((x,i)=>{if(p>=x.p)t=i});return t}
+let carUid=0;
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f>0?255:0,a=Math.abs(f);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
 function carInner(color,tier,ghost){
-  const c=ghost?"#9aa3b5":color,w=ghost?"#6b7385":"#14213d";
-  let s="";
-  if(tier>=3&&!ghost)s+='<polygon points="2,26 -12,20 -12,32" fill="#ff8c00"/><polygon points="2,26 -6,23 -6,29" fill="#ffd23f"/>';
-  s+='<rect x="4" y="14" width="64" height="24" rx="9" fill="'+c+'" stroke="#14213d" stroke-width="2"/>';
-  s+='<path d="M28 14 L36 4 H54 L60 14 Z" fill="'+c+'" stroke="#14213d" stroke-width="2"/><path d="M34 13 L39 6 H46 V13 Z M49 13 V6 H53 L57 13 Z" fill="#cfe8ff" stroke="#14213d" stroke-width="1"/>';
-  if(tier>=1&&!ghost)s+='<rect x="6" y="24" width="60" height="4" fill="#fff" opacity=".85"/>';
-  if(tier>=2&&!ghost)s+='<rect x="2" y="8" width="12" height="4" fill="#14213d"/><rect x="6" y="10" width="3" height="6" fill="#14213d"/>';
-  if(tier>=3&&!ghost)s+='<rect x="0" y="4" width="16" height="4" rx="1" fill="#14213d"/>';
-  if(tier>=4&&!ghost)s+='<polygon points="68,22 98,14 98,34 68,30" fill="#fff6a8" opacity=".55"/>';
-  const wh=tier>=5&&!ghost?"#ffd23f":"#cfd5e2";
-  s+='<circle cx="20" cy="38" r="8" fill="'+w+'"/><circle cx="20" cy="38" r="3.5" fill="'+wh+'"/><circle cx="52" cy="38" r="8" fill="'+w+'"/><circle cx="52" cy="38" r="3.5" fill="'+wh+'"/>';
-  s+='<rect x="30" y="20" width="12" height="9" rx="2" fill="#fff" opacity=".9"/><text x="36" y="28" font-size="8" font-weight="800" text-anchor="middle" fill="'+(ghost?"#6b7385":c)+'">'+(ghost?"":"A")+'</text>';
-  if(tier>=5&&!ghost)s+='<path d="M30 -4 h12 v6 a6 6 0 0 1 -12 0 Z" fill="#ffd23f" stroke="#14213d" stroke-width="1.5"/>';
+  const u="c"+(++carUid),c=ghost?"#9aa3b5":color;
+  const hi=shade(c,.42),lo=shade(c,-.38),rim=tier>=5&&!ghost?"#ffd23f":"#d9dee8",rimLo=tier>=5&&!ghost?"#b8860b":"#8b93a5";
+  let s='<defs><linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+hi+'"/><stop offset=".35" stop-color="'+c+'"/><stop offset="1" stop-color="'+lo+'"/></linearGradient>'
+   +'<linearGradient id="'+u+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset=".55" stop-color="#2b4a73"/><stop offset="1" stop-color="#14213d"/></linearGradient>'
+   +'<radialGradient id="'+u+'r" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="'+rim+'"/><stop offset="1" stop-color="'+rimLo+'"/></radialGradient>'
+   +'<linearGradient id="'+u+'f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient>'
+   +'<linearGradient id="'+u+'l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6a8" stop-opacity=".75"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></linearGradient></defs>';
+  s+='<ellipse cx="51" cy="46" rx="48" ry="3" fill="#000" opacity=".25"/>';
+  if(tier>=3&&!ghost)s+='<path d="M5 32 L-12 28 L-5 33 L-13 37 L5 36 Z" fill="url(#'+u+'f)"/>';
+  if(tier>=4&&!ghost)s+='<polygon points="96.5,27 122,17 122,39 96.5,31" fill="url(#'+u+'l)"/>';
+  // body
+  s+='<path d="M5 36 L5 28 C5 24 9 22.5 14 21.5 L31 19.5 C38 14.5 46 11 57 11 C65 11 71 14 76 18.5 L89 22.5 C94 24 97 27 97 31 L97 36 Z" fill="url(#'+u+'b)" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/>';
+  // greenhouse
+  s+='<path d="M37 19 C42 15 48 12.6 56 12.6 C63 12.6 68 14.8 72.5 18.8 Z" fill="url(#'+u+'g)" stroke="#14213d" stroke-width="1.2"/><path d="M44 18.4 C46.5 15.2 50 13.6 54 13.3 L51 18.4 Z" fill="#fff" opacity=".35"/><path d="M56.5 12.7 V18.8" stroke="#14213d" stroke-width="1.4"/>';
+  // shoulder highlight, door, handle
+  s+='<path d="M12 25 C32 23.2 62 23.2 92 27.2" fill="none" stroke="#fff" stroke-width="1.3" opacity=".55" stroke-linecap="round"/>';
+  s+='<path d="M47 20.5 V34 M70 20.5 V34" stroke="#14213d" stroke-width="1" opacity=".45"/><rect x="50" y="24.2" width="6" height="1.8" rx=".9" fill="#14213d" opacity=".55"/>';
+  // skirt
+  s+='<rect x="12" y="33" width="80" height="3.2" rx="1.2" fill="#14213d" opacity=".85"/>';
+  if(tier>=1&&!ghost)s+='<rect x="8" y="29.2" width="86" height="2.6" fill="'+(tier>=5?"#ffd23f":"#fff")+'" opacity=".92"/>';
+  // lights
+  s+='<path d="M91 25 L96.5 27 L96.5 30 L90 29 Z" fill="'+(ghost?"#cfd5e2":"#fff6a8")+'" stroke="#14213d" stroke-width=".8"/><rect x="4.6" y="26.5" width="3.4" height="4.2" rx="1" fill="'+(ghost?"#8b93a5":"#e63946")+'" stroke="#14213d" stroke-width=".8"/>';
+  // number roundel
+  if(!ghost)s+='<circle cx="61" cy="28" r="4.4" fill="#fff" stroke="#14213d" stroke-width="1"/><text x="61" y="31" font-size="7.5" font-weight="800" text-anchor="middle" fill="#14213d">A</text>';
+  // wings
+  if(tier>=2&&!ghost&&tier<3)s+='<path d="M3 18 H14 L15 21 H5 Z" fill="#14213d"/>';
+  if(tier>=3&&!ghost)s+='<path d="M10 21 V13 M3 21 V13" stroke="#14213d" stroke-width="2"/><path d="M-3 10.5 H16 L18 14 H-1 Z" fill="#14213d" stroke="'+c+'" stroke-width="1"/>';
+  // arches + wheels
+  [[24],[74]].forEach(([x])=>{
+    s+='<path d="M'+(x-12.5)+' 36 A12.5 12.5 0 0 1 '+(x+12.5)+' 36 Z" fill="#0f1320"/>';
+    s+='<circle cx="'+x+'" cy="36" r="10.2" fill="#12151d" stroke="#000" stroke-width=".6"/><circle cx="'+x+'" cy="36" r="6.9" fill="url(#'+u+'r)" stroke="#5b6478" stroke-width=".6"/>';
+    for(let k=0;k<5;k++){const a=k*72*Math.PI/180;s+='<line x1="'+x+'" y1="36" x2="'+(x+6.5*Math.cos(a)).toFixed(2)+'" y2="'+(36+6.5*Math.sin(a)).toFixed(2)+'" stroke="#14213d" stroke-width="1.2" opacity=".7"/>'}
+    s+='<circle cx="'+x+'" cy="36" r="1.8" fill="#14213d"/>';
+  });
   return s;
 }
-function carSvg(color,tier,w){const o=document.createElementNS("http://www.w3.org/2000/svg","svg");o.setAttribute("viewBox","-14 -8 114 56");o.setAttribute("width",String(w||200));o.setAttribute("role","img");o.setAttribute("aria-label","My race car");o.innerHTML=carInner(color,tier,false);return o}
+function carSvg(color,tier,w){const o=document.createElementNS("http://www.w3.org/2000/svg","svg");o.setAttribute("viewBox","-18 -2 144 52");o.setAttribute("width",String(w||200));o.setAttribute("role","img");o.setAttribute("aria-label","My race car");o.innerHTML=carInner(color,tier,false);return o}
 const TRACK_D="M30 190 H300 C345 190 345 140 300 140 H60 C15 140 15 90 60 90 H300 C345 90 345 40 300 40 H60";
 function trackCard(){
   const done=WEEKS.reduce((a,w)=>a+doneCount(w.n),0),ex=expectedDays(),tier=tierOf(racePoints());
@@ -880,7 +903,7 @@ function trackCard(){
   const path=svg.querySelector("#trkp"),L=path.getTotalLength();
   for(let t=1;t<=NT;t++){const pt=path.getPointAtLength(L*t/NT);const g=document.createElementNS(NS,"g");g.innerHTML='<circle cx="'+pt.x+'" cy="'+pt.y+'" r="'+(t===NT?0:7)+'" fill="'+(done>=t*4?"#1f9d63":"#fff")+'" stroke="#14213d" stroke-width="1.5"/><text x="'+pt.x+'" y="'+(pt.y+3.5)+'" font-size="9" font-weight="700" text-anchor="middle" fill="'+(done>=t*4?"#fff":"#14213d")+'">'+(t===NT?"":t)+'</text>';svg.append(g)}
   const fin=path.getPointAtLength(L);const f=document.createElementNS(NS,"g");f.innerHTML='<rect x="'+(fin.x-6)+'" y="'+(fin.y-16)+'" width="12" height="32" fill="url(#chk)"/><defs><pattern id="chk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#14213d"/><rect x="3" y="3" width="3" height="3" fill="#14213d"/><rect x="3" width="3" height="3" fill="#fff"/><rect y="3" width="3" height="3" fill="#fff"/></pattern></defs><rect x="'+(fin.x-6)+'" y="'+(fin.y-16)+'" width="12" height="32" fill="url(#chk)" stroke="#14213d"/>';svg.append(f);
-  const place=(frac,inner,scale)=>{const l=L*Math.min(1,Math.max(0,frac));const a=path.getPointAtLength(l),b=path.getPointAtLength(Math.min(L,l+1)),c=path.getPointAtLength(Math.max(0,l-1));let ang=Math.atan2(b.y-c.y,b.x-c.x)*180/Math.PI;const flip=Math.abs(ang)>90;const g=document.createElementNS(NS,"g");g.setAttribute("transform","translate("+a.x+" "+a.y+") rotate("+ang+") scale("+scale+(flip?" -"+scale:" "+scale)+") translate(-34 -26)");g.innerHTML=inner;svg.append(g)};
+  const place=(frac,inner,scale)=>{const l=L*Math.min(1,Math.max(0,frac));const a=path.getPointAtLength(l),b=path.getPointAtLength(Math.min(L,l+1)),c=path.getPointAtLength(Math.max(0,l-1));let ang=Math.atan2(b.y-c.y,b.x-c.x)*180/Math.PI;const flip=Math.abs(ang)>90;const g=document.createElementNS(NS,"g");g.setAttribute("transform","translate("+a.x+" "+a.y+") rotate("+ang+") scale("+scale+(flip?" -"+scale:" "+scale)+") translate(-51 -26)");g.innerHTML=inner;svg.append(g)};
   place(ex/ND,carInner(raceSave.color,0,true),.34);
   place(done/ND,carInner(raceSave.color,tier,false),.36);
   const d=done-ex;
