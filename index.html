@@ -103,7 +103,7 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .empty{color:var(--muted);text-align:center;padding:16px}
 .why{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .rules li{margin:4px 0}
-@media (max-width:560px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}form.log{grid-template-columns:1fr}.chk{grid-template-columns:1fr}}
+@media (max-width:560px){.hero{grid-template-columns:1fr;justify-items:center}.stats,.bars,.barlab{width:100%}form.log{grid-template-columns:1fr}.chk{grid-template-columns:1fr}}
 .ws-row{display:grid;grid-template-columns:34px 1fr minmax(120px,200px);gap:8px 12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
 .ws-n{font:800 18px var(--display);color:var(--muted)}
 .ws-q{font-size:18px;font-variant-numeric:tabular-nums}
@@ -139,6 +139,14 @@ a.btn{text-decoration:none;display:inline-block}
 .kh{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--muted)}
 .kh i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:3px}
 .kchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.kredo{margin:4px 0 0;padding-left:20px;font-size:15px}
+.trkwrap{background:#2d6a3f;border-radius:12px;padding:6px;margin:8px 0}.trk{width:100%;height:auto;display:block}
+.carbox{display:flex;justify-content:center;padding:6px 0}.carbox svg{max-width:100%;height:auto}
+.swatches{display:flex;gap:10px;margin-top:8px}.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);cursor:pointer}.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.racemini{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.racemini>div{flex:1;min-width:140px}
+.lane{position:relative;height:56px;margin:8px 0;background:#4a5163;border-radius:10px;overflow:hidden}.lane:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed #fff;opacity:.6}
+.lanecar{position:absolute;top:6px;height:44px;width:70px;transition:left .35s ease}.laneflag{position:absolute;right:8px;top:12px;font-size:26px}
+.rq{font:700 30px var(--display);margin:8px 0;font-variant-numeric:tabular-nums}.rin{max-width:200px;font-size:22px}
+@media (prefers-reduced-motion:reduce){.lanecar{transition:none}}
 </style>
 
 <header>
@@ -167,6 +175,7 @@ a.btn{text-decoration:none;display:inline-block}
   <button data-tab="weeks">My 20 topics</button>
   <button data-tab="checks">Big checks</button>
   <button data-tab="bench">Benchmarks</button>
+  <button data-tab="race">Race track</button>
   <button data-tab="mistakes">Mistake log</button>
   <button data-tab="rules">How it works</button>
 </nav>
@@ -175,6 +184,7 @@ a.btn{text-decoration:none;display:inline-block}
 <section id="tab-weeks" hidden></section>
 <section id="tab-checks" hidden></section>
 <section id="tab-bench" hidden></section>
+<section id="tab-race" hidden></section>
 <section id="tab-mistakes" hidden>
   <div class="card">
     <h2>Add a mistake</h2>
@@ -383,6 +393,7 @@ function paintToday(){
   }
   host.append(card);
   {const bb=benchBanner();if(bb)host.append(bb)}
+  host.append(raceMini());
   host.append(khanCard());
   let done=0;WEEKS.forEach(w=>done+=doneCount(w.n));const ex=expectedDays();
   if(ti>=0){const d=done-ex;host.append(el("div",{class:"card"},el("b",null,"Pace: "),d>=0?(d===0?"Right on the suggested pace.":"About "+d+" day"+(d>1?"s":"")+" ahead of the suggested pace. Nice."):"About "+(-d)+" day"+(d<-1?"s":"")+" behind the suggested pace. Do two days in one sitting to catch up."));}
@@ -456,7 +467,7 @@ function paint(){
       r.append(el("span",{class:"chip "+chip[0]},chip[1]));
     }
   });
-  paintToday();paintMistakes();paintMeter();paintBenchList();
+  paintToday();paintMistakes();paintMeter();paintBenchList();if(!$("tab-race").hidden)paintRaceIdle();
 }
 function paintMistakes(){
   const pat=$("mpat"),tb=$("mtable");pat.textContent="";tb.textContent="";
@@ -477,11 +488,11 @@ function paintMistakes(){
 let confirmDel=null;
 
 /* ---------- tabs ---------- */
-const TABS=["today","weeks","checks","bench","mistakes","worksheet","rules"];
+const TABS=["today","weeks","checks","bench","race","mistakes","worksheet","rules"];
 function go(t){location.hash=t}
 function showTab(){
   let t=location.hash.replace("#","");if(!TABS.includes(t))t="today";
-  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();
+  if(t!=="worksheet")clearInterval(sheet.timer);else if(!sheet.items.length)startSheet(Math.min(NT,Math.max(1,curTopic()+1)),"tue");TABS.forEach(x=>{$("tab-"+x).hidden=x!==t});if(t==="bench")renderBench();if(t==="race")paintRaceIdle();
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
@@ -827,6 +838,137 @@ function benchBanner(){
   const b=BM.find(x=>doneCount(x.top)===4&&!bmSave(x.k));if(!b)return null;
   const btn=el("button",{class:"btn",type:"button"},"Start Benchmark "+b.k);btn.addEventListener("click",()=>{bmStart(b.k);go("bench")});
   return el("div",{class:"card today"},el("div",{class:"kicker"},"Benchmark ready"),el("h3",null,"Benchmark "+b.k+": topics 1 to "+b.top),el("p",{class:"sub"},"You finished topic "+b.top+". Take a "+b.n+"-question, "+b.min+"-minute test on everything so far. It does not block your plan."),btn);
+}
+
+/* ---------- Race Track: season progress, garage, time trial ---------- */
+const RK="aarav-race-v1";
+let raceSave={color:"#e63946",best:null,medals:{gold:0,silver:0,bronze:0}};
+try{Object.assign(raceSave,JSON.parse(localStorage.getItem(RK)||"{}"))}catch(e){}
+const saveRace=()=>{try{localStorage.setItem(RK,JSON.stringify(raceSave))}catch(e){}};
+const CAR_COLORS=["#e63946","#2f5bea","#1f9d63","#ff8c00","#8e44ad","#14213d"];
+const TIERS=[{p:0,n:"Starter Kart",d:"Every champion starts here."},{p:600,n:"Street Racer",d:"Racing stripe unlocked."},{p:1500,n:"Sport Coupe",d:"Spoiler unlocked."},{p:3000,n:"Track Rocket",d:"Big wing and flame boosters unlocked."},{p:5000,n:"Formula Flash",d:"Headlight beams unlocked."},{p:7500,n:"Legend GT",d:"Gold wheels and trophy unlocked."}];
+function racePoints(){
+  let p=0;
+  WEEKS.forEach(w=>{const s=wState(w.n);p+=doneCount(w.n)*100;const x=s.s||{};if(x.tue)p+=x.tue[0]*5;if(x.wknd)p+=x.wknd[0]*5});
+  BM.forEach(b=>{const c=checksState["b"+b.k];if(c&&c.score)p+=c.score*10});
+  return p;
+}
+function tierOf(p){let t=0;TIERS.forEach((x,i)=>{if(p>=x.p)t=i});return t}
+function carInner(color,tier,ghost){
+  const c=ghost?"#9aa3b5":color,w=ghost?"#6b7385":"#14213d";
+  let s="";
+  if(tier>=3&&!ghost)s+='<polygon points="2,26 -12,20 -12,32" fill="#ff8c00"/><polygon points="2,26 -6,23 -6,29" fill="#ffd23f"/>';
+  s+='<rect x="4" y="14" width="64" height="24" rx="9" fill="'+c+'" stroke="#14213d" stroke-width="2"/>';
+  s+='<path d="M28 14 L36 4 H54 L60 14 Z" fill="'+c+'" stroke="#14213d" stroke-width="2"/><path d="M34 13 L39 6 H46 V13 Z M49 13 V6 H53 L57 13 Z" fill="#cfe8ff" stroke="#14213d" stroke-width="1"/>';
+  if(tier>=1&&!ghost)s+='<rect x="6" y="24" width="60" height="4" fill="#fff" opacity=".85"/>';
+  if(tier>=2&&!ghost)s+='<rect x="2" y="8" width="12" height="4" fill="#14213d"/><rect x="6" y="10" width="3" height="6" fill="#14213d"/>';
+  if(tier>=3&&!ghost)s+='<rect x="0" y="4" width="16" height="4" rx="1" fill="#14213d"/>';
+  if(tier>=4&&!ghost)s+='<polygon points="68,22 98,14 98,34 68,30" fill="#fff6a8" opacity=".55"/>';
+  const wh=tier>=5&&!ghost?"#ffd23f":"#cfd5e2";
+  s+='<circle cx="20" cy="38" r="8" fill="'+w+'"/><circle cx="20" cy="38" r="3.5" fill="'+wh+'"/><circle cx="52" cy="38" r="8" fill="'+w+'"/><circle cx="52" cy="38" r="3.5" fill="'+wh+'"/>';
+  s+='<rect x="30" y="20" width="12" height="9" rx="2" fill="#fff" opacity=".9"/><text x="36" y="28" font-size="8" font-weight="800" text-anchor="middle" fill="'+(ghost?"#6b7385":c)+'">'+(ghost?"":"A")+'</text>';
+  if(tier>=5&&!ghost)s+='<path d="M30 -4 h12 v6 a6 6 0 0 1 -12 0 Z" fill="#ffd23f" stroke="#14213d" stroke-width="1.5"/>';
+  return s;
+}
+function carSvg(color,tier,w){const o=document.createElementNS("http://www.w3.org/2000/svg","svg");o.setAttribute("viewBox","-14 -8 114 56");o.setAttribute("width",String(w||200));o.setAttribute("role","img");o.setAttribute("aria-label","My race car");o.innerHTML=carInner(color,tier,false);return o}
+const TRACK_D="M30 190 H300 C345 190 345 140 300 140 H60 C15 140 15 90 60 90 H300 C345 90 345 40 300 40 H60";
+function trackCard(){
+  const done=WEEKS.reduce((a,w)=>a+doneCount(w.n),0),ex=expectedDays(),tier=tierOf(racePoints());
+  const NS="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 360 230");svg.setAttribute("class","trk");svg.setAttribute("role","img");svg.setAttribute("aria-label","Race track. I am on day "+done+" of "+ND+".");
+  svg.innerHTML='<path id="trkp" d="'+TRACK_D+'" fill="none" stroke="#4a5163" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="'+TRACK_D+'" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 8"/>';
+  const path=svg.querySelector("#trkp"),L=path.getTotalLength();
+  for(let t=1;t<=NT;t++){const pt=path.getPointAtLength(L*t/NT);const g=document.createElementNS(NS,"g");g.innerHTML='<circle cx="'+pt.x+'" cy="'+pt.y+'" r="'+(t===NT?0:7)+'" fill="'+(done>=t*4?"#1f9d63":"#fff")+'" stroke="#14213d" stroke-width="1.5"/><text x="'+pt.x+'" y="'+(pt.y+3.5)+'" font-size="9" font-weight="700" text-anchor="middle" fill="'+(done>=t*4?"#fff":"#14213d")+'">'+(t===NT?"":t)+'</text>';svg.append(g)}
+  const fin=path.getPointAtLength(L);const f=document.createElementNS(NS,"g");f.innerHTML='<rect x="'+(fin.x-6)+'" y="'+(fin.y-16)+'" width="12" height="32" fill="url(#chk)"/><defs><pattern id="chk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#14213d"/><rect x="3" y="3" width="3" height="3" fill="#14213d"/><rect x="3" width="3" height="3" fill="#fff"/><rect y="3" width="3" height="3" fill="#fff"/></pattern></defs><rect x="'+(fin.x-6)+'" y="'+(fin.y-16)+'" width="12" height="32" fill="url(#chk)" stroke="#14213d"/>';svg.append(f);
+  const place=(frac,inner,scale)=>{const l=L*Math.min(1,Math.max(0,frac));const a=path.getPointAtLength(l),b=path.getPointAtLength(Math.min(L,l+1)),c=path.getPointAtLength(Math.max(0,l-1));let ang=Math.atan2(b.y-c.y,b.x-c.x)*180/Math.PI;const flip=Math.abs(ang)>90;const g=document.createElementNS(NS,"g");g.setAttribute("transform","translate("+a.x+" "+a.y+") rotate("+ang+") scale("+scale+(flip?" -"+scale:" "+scale)+") translate(-34 -26)");g.innerHTML=inner;svg.append(g)};
+  place(ex/ND,carInner(raceSave.color,0,true),.34);
+  place(done/ND,carInner(raceSave.color,tier,false),.36);
+  const d=done-ex;
+  const msg=done>=ND?"You crossed the finish line!":d>0?"You lead the pace car by "+d+" day"+(d>1?"s":"")+". Keep going!":d===0?"Neck and neck with the pace car.":"The pace car is "+(-d)+" day"+(d<-1?"s":"")+" ahead. Do two days in one sitting to catch up.";
+  return el("div",{class:"card"},el("div",{class:"kicker"},"Season race"),el("h2",null,"The "+ND+"-day Grand Prix"),el("div",{class:"trkwrap"},svg),
+    el("p",null,el("b",null,"Day "+done+" of "+ND+". "),msg),el("p",{class:"sub"},"Each numbered flag is a finished topic. The grey ghost car is the pace car: it drives at the suggested pace. Finish line = test day."));
+}
+function garageCard(){
+  const p=racePoints(),t=tierOf(p),nx=TIERS[t+1];
+  const sw=el("div",{class:"swatches",role:"group","aria-label":"Car color"});
+  CAR_COLORS.forEach(c=>{const b=el("button",{type:"button",class:"sw"+(c===raceSave.color?" on":""),style:"background:"+c,"aria-label":"Paint the car "+c});b.addEventListener("click",()=>{raceSave.color=c;saveRace();renderRace()});sw.append(b)});
+  const pct=nx?Math.round((p-TIERS[t].p)/(nx.p-TIERS[t].p)*100):100;
+  return el("div",{class:"card"},el("div",{class:"kicker"},"Garage"),el("h3",null,TIERS[t].n),el("div",{class:"carbox"},carSvg(raceSave.color,t,220)),
+    el("p",{class:"sub"},TIERS[t].d),el("div",null,el("b",null,p.toLocaleString()+" points")),
+    el("div",{class:"kbar","aria-hidden":"true"},el("i",{style:"width:"+pct+"%"})),
+    el("p",{class:"sub"},nx?(nx.p-p)+" more points to "+nx.n+" ("+nx.d.replace(" unlocked.","")+")":"Top tier reached. You are a Legend."),sw,
+    el("p",{class:"sub",style:"margin-top:10px"},"Points: 100 for every finished day, 5 for every right worksheet answer, 10 for every right benchmark answer."));
+}
+const race={phase:"idle",items:[],i:0,right:0,wrong:[],t0:0,timer:null,res:null,lastOk:null};
+const RN=10,PEN=5;
+function raceStart(){
+  const top=Math.min(17,curTopic()+1);R=rng(Date.now()%1e9);
+  const items=[],seen=new Set();
+  for(let i=0;i<RN;i++){let it,t=0;do{it=GEN[ri(1,top)]();t++}while(seen.has(it.q)&&t<10);seen.add(it.q);items.push(it)}
+  Object.assign(race,{phase:"run",items,i:0,right:0,wrong:[],t0:Date.now(),res:null,lastOk:null,top});
+  clearInterval(race.timer);race.timer=setInterval(()=>{const e=$("rtimer");if(e)e.textContent=fmtT2(Date.now()-race.t0)},200);renderRace();
+}
+const fmtT2=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function raceAnswer(val){
+  const it=race.items[race.i];const ok=isRight(it.a,val);
+  if(ok)race.right++;else race.wrong.push({q:it.q,mine:String(val).trim(),right:it.a.show});
+  race.lastOk=ok?"Right!":"Not quite. Right answer: "+it.a.show;race.i++;
+  if(race.i>=RN)return raceFinish();
+  renderRace();
+}
+function raceFinish(){
+  clearInterval(race.timer);const raw=Date.now()-race.t0,total=raw+race.wrong.length*PEN*1000;
+  const medal=race.right===RN?"gold":race.right===RN-1?"silver":race.right>=RN-2?"bronze":null;
+  if(medal)raceSave.medals[medal]=(raceSave.medals[medal]||0)+1;
+  let pb=false;if(race.right>=RN-2&&(raceSave.best==null||total<raceSave.best)){raceSave.best=total;pb=true}
+  saveRace();race.res={raw,total,medal,pb};race.phase="done";renderRace();
+}
+function trialCard(){
+  const host=el("div",{class:"card"});
+  if(race.phase==="idle"){
+    const m=raceSave.medals||{};
+    const go1=el("button",{class:"btn",type:"button"},"Start time trial");go1.addEventListener("click",raceStart);
+    host.append(el("div",{class:"kicker"},"Time trial"),el("h3",null,"10-question sprint"),
+      el("p",{class:"sub"},"10 questions from the topics I have reached, mixed up. Use scratch paper, no calculator. Each wrong answer adds "+PEN+" seconds. 10 right is gold, 9 silver, 8 bronze."),
+      el("div",{class:"big"},go1,el("span",{class:"chip"},raceSave.best!=null?"Best time "+fmtT2(raceSave.best):"No best time yet"),el("span",{class:"chip"},"🥇 "+(m.gold||0)+"  🥈 "+(m.silver||0)+"  🥉 "+(m.bronze||0))));
+    return host;
+  }
+  if(race.phase==="run"){
+    const it=race.items[race.i];
+    const lane=el("div",{class:"lane","aria-hidden":"true"});const car=carSvg(raceSave.color,tierOf(racePoints()),70);car.setAttribute("class","lanecar");car.style.left="calc("+(race.i/RN*100)+"% - "+(race.i/RN*70)+"px)";lane.append(car,el("span",{class:"laneflag"},"🏁"));
+    const inp=el("input",{class:"ws-in rin",type:"text",inputmode:"text",autocomplete:"off","aria-label":"My answer",id:"rin"});
+    const sub=el("button",{class:"btn",type:"button"},"Go");
+    const go1=()=>{raceAnswer(inp.value)};
+    sub.addEventListener("click",go1);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go1()}});
+    const quit=el("button",{class:"btn ghost",type:"button"},"Quit");quit.addEventListener("click",()=>{clearInterval(race.timer);race.phase="idle";renderRace()});
+    host.append(el("div",{class:"kicker"},"Question "+(race.i+1)+" of "+RN),el("span",{class:"timer",id:"rtimer"},fmtT2(Date.now()-race.t0)),lane,
+      race.lastOk?el("div",{class:"sub"},race.lastOk):"",el("div",{class:"rq"},it.q),el("div",{class:"big"},inp,sub,quit));
+    setTimeout(()=>{const e=$("rin");if(e)e.focus()},0);
+    return host;
+  }
+  const r=race.res;
+  const again=el("button",{class:"btn",type:"button"},"Race again");again.addEventListener("click",raceStart);
+  const done1=el("button",{class:"btn ghost",type:"button"},"Back to the garage");done1.addEventListener("click",()=>{race.phase="idle";renderRace()});
+  host.append(el("div",{class:"kicker"},"Finish line"),el("h3",null,(r.medal==="gold"?"🥇 Gold! ":r.medal==="silver"?"🥈 Silver! ":r.medal==="bronze"?"🥉 Bronze! ":"")+race.right+" of "+RN+" right"),
+    el("p",null,"Time "+fmtT2(r.raw)+(race.wrong.length?" + "+race.wrong.length*PEN+" s penalty = "+fmtT2(r.total):"")+(r.pb?" · New best time!":"")),
+    el("p",{class:"sub"},r.medal?"Nice driving.":"No medal this time. Look at the misses and race again."));
+  race.wrong.forEach(w=>{
+    const add=el("button",{class:"mini",type:"button"},"Add to mistake log");
+    add.addEventListener("click",()=>{addMistake({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString().slice(0,10),prob:w.q,mine:w.mine,right:w.right,why:"Careless slip",ts:Date.now()});add.disabled=true;add.textContent="Added"});
+    host.append(el("div",{class:"ws-row bad"},el("div",{class:"ws-q"},w.q),el("div",{class:"ws-fb"},"My answer: "+(w.mine||"(blank)")+" · Right answer: "+w.right,add)));
+  });
+  host.append(el("div",{class:"big"},again,done1));return host;
+}
+function renderRace(){
+  const host=$("tab-race");if(!host)return;host.textContent="";
+  if(race.phase==="run"){host.append(trialCard());return}
+  host.append(trackCard(),garageCard(),trialCard());
+}
+function paintRaceIdle(){if(race.phase!=="run")renderRace()}
+function raceMini(){
+  const p=racePoints(),t=tierOf(p),done=WEEKS.reduce((a,w)=>a+doneCount(w.n),0),d=done-expectedDays();
+  const b=el("button",{class:"btn ghost",type:"button"},"Open the race track");b.addEventListener("click",()=>go("race"));
+  return el("div",{class:"card racemini"},carSvg(raceSave.color,t,90),el("div",null,el("b",null,TIERS[t].n+" · "+p.toLocaleString()+" points"),el("div",{class:"sub"},d>0?"Leading the pace car by "+d+" day"+(d>1?"s":""):d===0?"Neck and neck with the pace car":"Pace car is "+(-d)+" day"+(d<-1?"s":"")+" ahead")),b);
 }
 
 $("m-date").valueAsDate=new Date();
