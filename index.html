@@ -181,7 +181,7 @@ a.btn{text-decoration:none;display:inline-block}
     <h1>My Algebra 1 mission</h1>
     <p class="sub">Do one day at a time, in order. Go faster whenever you have time.</p>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="copyp" type="button">Copy my progress</button><span id="save" class="save" role="status">Loading</span></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="copyp" type="button">Copy my progress</button><span id="save" class="save" role="status">Loading</span><button class="btn ghost" id="connect" type="button" hidden>Connect</button><form id="cform" hidden style="display:none;gap:8px"><input id="ckey" aria-label="Private key" placeholder="Private key" autocomplete="off" style="width:11em"><button class="btn">Save</button></form></div>
 </header>
 
 <div class="hero" id="hero">
@@ -290,20 +290,27 @@ function setSave(cls,txt){const s=$("save");s.className="save "+(cls||"");s.text
 
 /* ---------- sync to the parent Google Sheet (last writer wins) ---------- */
 const SYNC_URL="https://script.google.com/macros/s/AKfycbyp0l49Ayhkkba9NmBqZBZzNGA9_Mj_jx-29yZy3TYRWX-brZemnlZekUGpd9vzb9__QQ/exec";
-const SYNC_TOKEN="17d113288b230c888de6df2a";
+// The private key is kept on each device, never in this public file.
+// Connect a device once by opening the site with #connect=KEY, or with the Connect button.
+let SYNC_TOKEN="";const SYNC_KEY="alg1-sync-key";
+try{SYNC_TOKEN=localStorage.getItem(SYNC_KEY)||""}catch(e){}
+function setKey(k){SYNC_TOKEN=k;try{localStorage.setItem(SYNC_KEY,k)}catch(e){}}
+{const m=location.hash.match(/^#connect=([\w-]+)$/);if(m){setKey(m[1]);history.replaceState(null,"",location.pathname+location.search)}}
+const canSync=()=>!!(SYNC_URL&&SYNC_TOKEN);
 let syncTimer=null,syncDirty=false,syncing=false,syncState="off";
 const readAtt=()=>{try{return JSON.parse(localStorage.getItem("aarav-alg1-attempts")||"{}")}catch(e){return {}}};
 function snapshot(){return {weeks:weeksState,checks:checksState,mistakes,attempts:readAtt(),updated:localUpdated}}
-function syncLabel(){if(!SYNC_URL)return;if(syncState==="ok")setSave("ok","Saved on this laptop and sent to the tracker");else if(syncState==="busy")setSave("warn","Saving to the tracker...");else if(syncState==="fail")setSave("warn","Saved on this laptop. Will try the tracker again")}
-function schedulePush(){if(!SYNC_URL)return;syncDirty=true;syncState="busy";syncLabel();clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,1200)}
+function syncLabel(){$("connect").hidden=!SYNC_URL||(!!SYNC_TOKEN&&syncState!=="fail");if(!canSync()){setSave("warn","Saved on this laptop only");return}if(syncState==="ok")setSave("ok","Saved on this laptop and sent to the tracker");else if(syncState==="busy")setSave("warn","Saving to the tracker...");else if(syncState==="fail")setSave("warn","Saved on this laptop. Will try the tracker again")}
+function schedulePush(){if(!canSync())return;syncDirty=true;syncState="busy";syncLabel();clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,1200)}
 async function pushNow(){
-  if(!SYNC_URL||syncing||!syncDirty)return;syncing=true;const sent=localUpdated;syncDirty=false;
+  if(!canSync()||syncing||!syncDirty)return;syncing=true;const sent=localUpdated;syncDirty=false;
   try{const r=await fetch(SYNC_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:SYNC_TOKEN,snapshot:snapshot()})});const j=await r.json();if(!j.ok)throw new Error(j.error||"no");syncState="ok"}
   catch(e){syncDirty=true;syncState="fail";clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,15000)}
   syncing=false;if(localUpdated!==sent&&syncDirty===false){syncDirty=true;syncTimer=setTimeout(pushNow,300)}syncLabel();
 }
+let pullTimer=null;
 async function pullRemote(){
-  if(!SYNC_URL)return;
+  clearTimeout(pullTimer);if(!canSync()){syncLabel();return}
   try{
     const r=await fetch(SYNC_URL+"?token="+encodeURIComponent(SYNC_TOKEN));const j=await r.json();if(!j.ok)throw new Error("no");
     if(j.khan)setKhan(j.khan);const rs=j.snapshot;
@@ -313,10 +320,12 @@ async function pullRemote(){
       saveLocal(rs.updated);paint();syncState="ok";syncLabel();
     }else if(localUpdated>((rs&&rs.updated)||0)){syncDirty=true;pushNow()}
     else{syncState="ok";syncLabel()}
-  }catch(e){syncState="fail";syncLabel();setTimeout(pullRemote,20000)}
+  }catch(e){syncState="fail";syncLabel();pullTimer=setTimeout(pullRemote,20000)}
 }
 addEventListener("online",()=>{if(syncDirty)pushNow()});
-addEventListener("pagehide",()=>{if(SYNC_URL&&syncDirty&&navigator.sendBeacon){try{navigator.sendBeacon(SYNC_URL,new Blob([JSON.stringify({token:SYNC_TOKEN,snapshot:snapshot()})],{type:"text/plain;charset=UTF-8"}))}catch(e){}}});
+addEventListener("pagehide",()=>{if(canSync()&&syncDirty&&navigator.sendBeacon){try{navigator.sendBeacon(SYNC_URL,new Blob([JSON.stringify({token:SYNC_TOKEN,snapshot:snapshot()})],{type:"text/plain;charset=UTF-8"}))}catch(e){}}});
+$("connect").addEventListener("click",()=>{$("cform").style.display="flex";$("cform").hidden=false;$("ckey").focus()});
+$("cform").addEventListener("submit",e=>{e.preventDefault();const k=$("ckey").value.trim();if(!k)return;setKey(k);$("ckey").value="";$("cform").hidden=true;$("cform").style.display="none";syncState="busy";syncLabel();pullRemote()});
 async function initStorage(){
   loadLocal();ready=true;setSave("warn","Saved on this laptop only");paint();if(SYNC_URL)pullRemote();
   let d=null;try{if(typeof claude!=="undefined")d=await claude.use("db")}catch(e){}
